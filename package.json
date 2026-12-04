@@ -13,7 +13,8 @@
     "test:localnet-archive": "node --test tests/localnet-archive.test.mjs",
     "test:localnet-issuance": "node --test tests/localnet-issuance.test.mjs",
     "test:localnet-start": "node --test tests/localnet-start.test.mjs",
-    "test:localnet-preflight": "npm test && npm run test:localnet-start && npm run test:localnet-issuance && npm run test:localnet-rpc && npm run test:localnet-archive"
+    "test:localnet-preflight": "npm test && npm run test:localnet-start && npm run test:localnet-issuance && npm run test:localnet-rpc && npm run test:localnet-archive && npm run test:batch-models",
+    "test:batch-models": "node --test tests/batch-models.test.mjs"
   },
   "devDependencies": {
     "playwright": "1.62.1"

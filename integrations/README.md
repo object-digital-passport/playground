@@ -66,3 +66,5 @@ const status = await openIssuanceStatus('./specifications-reference', 'catalog.j
 const report = await status.reconcile(await status.readPlan('issuance-plan.json'));
 console.log(JSON.stringify(report, null, 2));
 ```
+
+See [the batch comparison](BATCH_COMPARISON.md) for the 1, 100 and 1,000 unit fixtures.
