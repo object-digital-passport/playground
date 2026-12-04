@@ -172,3 +172,21 @@ in-memory chain; the verification reports supplement the local archive and deplo
 Use `--replay-demo` in place of `--issue-demo` for a noninteractive run that closes the session after
 verification. This mode uses the same Localnet authorization argument and checks the intermediate
 checkpoint and final registry count before exiting.
+
+## Retire or replace a Localnet generation
+
+Create a new catalog file when a Localnet generation goes out of service:
+
+```sh
+node localnet/update-catalog.mjs retire catalog.json "$GENERATION_ID" retired-catalog.json
+node localnet/update-catalog.mjs replace catalog.json "$GENERATION_ID" next-catalog.json reset-run/catalog.json
+```
+
+Use the second form after a separately verified fresh deployment. It adds the new generation and
+retains the previous entry with status `retired`. A replacement needs a distinct generation ID and
+genesis hash even if compiler inputs and contract addresses repeat. Clients using the updated catalog
+refuse to write through old locators and keep their original read identity.
+
+Retain the previous catalog, trusted generation manifests, archives and deployment journals. Archive
+integrity can be verified from retained files. A live chain answer still requires the historical network
+and is unavailable when the in-memory session closes.

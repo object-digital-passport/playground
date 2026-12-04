@@ -1,4 +1,11 @@
 import assert from 'node:assert/strict';
+import { execFile } from 'node:child_process';
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { promisify } from 'node:util';
+import { archiveGeneration } from '../localnet/update-catalog.mjs';
 import { test } from 'node:test';
 import { checkGeneration, resolveLocator, SATELLITE_ROLES, verifyGeneration } from '../localnet/generation.mjs';
 import pin from '../localnet/specifications-lock.json' with { type: 'json' };
@@ -42,17 +49,57 @@ test('rejects unknown, ambiguous, incomplete and wrong-chain locators', () => {
   assert.throws(() => resolveLocator(catalog(generation), { ...locator, passportId: '000000001' }, 'read'), /complete/);
 });
 
-test('same registry address after a reset does not authorize a write through a retired locator', () => {
-  const retired = { ...manifest(), status: 'retired' };
+test('archived locators remain readable and cannot switch writes to a reset', () => {
+  const active = manifest();
   const reset = {
     ...manifest(),
     generationId: 'localnet-defab477-92ab-4fd2-98d1-d34f6c87eddb',
+    genesisHash: hash(23),
     deploymentBlockHash: hash(22),
   };
-  const entries = catalog(retired, reset);
+  const original = catalog(active);
+  const entries = archiveGeneration(original, active.generationId, reset);
+  const retired = { ...active, status: 'retired' };
+  assert.deepEqual(original, catalog(active));
   assert.throws(() => resolveLocator(entries, locate(retired), 'write'), /retired/);
-  assert.equal(resolveLocator(entries, locate(retired), 'read'), retired);
+  assert.deepEqual(resolveLocator(entries, locate(retired), 'read'), retired);
   assert.equal(resolveLocator(entries, locate(reset), 'write'), reset);
+  assert.throws(() => archiveGeneration(entries, retired.generationId), /Only an active/);
+  assert.throws(() => archiveGeneration(original, active.generationId, { ...reset, genesisHash: active.genesisHash }),
+    /independent genesis/);
+  assert.throws(() => archiveGeneration(original, active.generationId, { ...reset, generationId: active.generationId }),
+    /new active generation/);
+  assert.throws(() => archiveGeneration(catalog(active, active), active.generationId), /ambiguous/);
+});
+
+test('catalog CLI preserves the original and refuses to overwrite any output', async t => {
+  const directory = await mkdtemp(join(tmpdir(), 'odp-catalog-test-'));
+  t.after(() => rm(directory, { recursive: true, force: true }));
+  const input = join(directory, 'original.json');
+  const output = join(directory, 'retired.json');
+  const active = manifest();
+  const bytes = JSON.stringify(catalog(active));
+  await writeFile(input, bytes);
+  const cli = fileURLToPath(new URL('../localnet/update-catalog.mjs', import.meta.url));
+  const run = destination => promisify(execFile)(process.execPath, [cli, 'retire', input, active.generationId, destination]);
+  await run(output);
+  assert.equal(await readFile(input, 'utf8'), bytes);
+  const updated = JSON.parse(await readFile(output, 'utf8'));
+  assert.equal(updated.generations[0].status, 'retired');
+  await assert.rejects(run(input), /EEXIST/);
+  await assert.rejects(run(output), /EEXIST/);
+  const reset = {
+    ...active,
+    generationId: 'localnet-defab477-92ab-4fd2-98d1-d34f6c87eddb',
+    genesisHash: hash(47),
+    deploymentBlockHash: hash(48),
+  };
+  const candidate = join(directory, 'replacement.json');
+  const latest = join(directory, 'latest.json');
+  await writeFile(candidate, JSON.stringify(catalog(reset)));
+  await promisify(execFile)(process.execPath, [cli, 'replace', input, active.generationId, latest, candidate]);
+  const replaced = JSON.parse(await readFile(latest, 'utf8'));
+  assert.deepEqual(replaced, catalog({ ...active, status: 'retired' }, reset));
 });
 
 test('rejects an unpinned ABI, bad satellite binding and a missing or duplicate satellite', () => {
