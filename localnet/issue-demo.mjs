@@ -136,7 +136,18 @@ export async function runDemoIssuance({ source, directory, session, generation, 
     await issuePreparedRows(plan, contract, { ...adapter, limit: 1 });
     const reconciliation = await tool('./reconcile-issuance.mjs', source, catalog, planPath, session.rpc);
     await writeText(join(output, 'interrupted-reconciliation.json'), reconciliation.stdout);
+    const interruption = JSON.parse(reconciliation.stdout);
+    const initialStatuses = interruption.rows.map(row => row.status);
+    if (initialStatuses.join(',') !== 'commit-matches,no-commit-observed,duplicate-excluded') {
+      throw new Error('Unexpected chain state at the synthetic issuance checkpoint');
+    }
     await issuePreparedRows(plan, contract, adapter);
+    const [passportIds, total] = await registry.getPassportsByCreatorPaged(issuer, 0, plan.transactionCount + 1);
+    const expectedIds = new Set([...verified.values()].map(receipt => receipt.passportId));
+    if (total !== BigInt(plan.transactionCount) || expectedIds.size !== plan.transactionCount ||
+        passportIds.length !== expectedIds.size || passportIds.some(id => !expectedIds.delete(id))) {
+      throw new Error('Localnet issuer count or passport IDs contradict the synthetic batch');
+    }
 
     for (const item of plan.items.filter(item => item.status === 'prepared')) {
       const receipt = verified.get(item.operationId);

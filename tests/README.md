@@ -23,3 +23,23 @@ The [Localnet startup test](../localnet/README.md) opens two isolated Hardhat se
 The standard suite tests the synthetic issuance checkpoint and replay logic with a transaction adapter
 fixture. The complete `--issue-demo` run sends transactions only in the isolated Localnet and has an
 explicit authorization argument.
+
+## Reproduce the CI checks locally
+
+From a fresh Playground checkout with Node.js 22 and Python 3, use the pinned reference checkout
+described in the [Localnet instructions](../localnet/README.md):
+
+```sh
+npm ci --ignore-scripts
+npm ci --ignore-scripts --prefix specifications-reference/chain
+ODP_SPECIFICATIONS="$PWD/specifications-reference" npm run test:localnet-preflight
+npx playwright install chromium webkit
+npm run test:browser
+```
+
+The workflow runs the above verification on pushes and pull requests. A manual dispatch with
+`authorize_local_transactions` also exercises deployment, profile registration, issuance,
+reconciliation and archive checks on an ephemeral Hardhat chain. The checkpoint must show exactly one
+committed row and one unsubmitted row, and the repeated row remains excluded. After resuming, the registry
+must return exactly the two passport IDs verified by the receipt client. The workflow runs no funded
+public chain steps.

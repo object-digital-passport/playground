@@ -168,3 +168,7 @@ The session directory contains `synthetic-issuance/issuance-plan.json`, `issuanc
 intermediate reconciliation report and one verified `.odpass` per unique row. Each archive contains the
 original report and the receipt verified against the selected Localnet. A process restart loses the
 in-memory chain; the verification reports supplement the local archive and deployment journal.
+
+Use `--replay-demo` in place of `--issue-demo` for a noninteractive run that closes the session after
+verification. This mode uses the same Localnet authorization argument and checks the intermediate
+checkpoint and final registry count before exiting.

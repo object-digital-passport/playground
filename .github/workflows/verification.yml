@@ -1,0 +1,51 @@
+name: Playground verification
+
+on:
+  pull_request:
+  push:
+  workflow_dispatch:
+    inputs:
+      authorize_local_transactions:
+        description: Run the isolated Hardhat deployment, profile registration and two fixture mints
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  verification:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      ODP_SPECIFICATIONS: ${{ github.workspace }}/specifications-reference
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          repository: object-digital-passport/specifications
+          ref: 664455e981ccbbb62859ea5f78495fee316e32b5
+          path: specifications-reference
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+      - name: Install locked dependencies
+        run: |
+          npm ci --ignore-scripts
+          node localnet/verify-inputs.mjs "$ODP_SPECIFICATIONS"
+          npm ci --ignore-scripts --prefix "$ODP_SPECIFICATIONS/chain"
+      - name: Run Demo and Localnet checks without transactions
+        run: npm run test:localnet-preflight
+      - name: Verify Demo in fresh Chromium and WebKit contexts
+        run: |
+          npx playwright install --with-deps chromium webkit
+          npm run test:browser
+      - name: Replay the authorized Localnet workflow
+        if: github.event_name == 'workflow_dispatch' && inputs.authorize_local_transactions == true
+        run: |
+          mkdir -p local-data
+          node localnet/deploy.mjs --deploy "$ODP_SPECIFICATIONS" local-data/ci-localnet \
+            --authorize-local-transactions --replay-demo

@@ -85,9 +85,9 @@ async function main() {
   const [mode, source, directory, authorization, action, ...extra] = process.argv.slice(2);
   if (!source || !directory || extra.length || (mode === '--plan' ? authorization !== undefined :
     mode !== '--deploy' || authorization !== '--authorize-local-transactions' ||
-    (action !== undefined && action !== '--issue-demo'))) {
+    (action !== undefined && !['--issue-demo', '--replay-demo'].includes(action)))) {
     throw new Error('Usage: node localnet/deploy.mjs --plan SPECIFICATIONS NEW_SESSION_DIRECTORY\n' +
-      '       node localnet/deploy.mjs --deploy SPECIFICATIONS NEW_SESSION_DIRECTORY --authorize-local-transactions [--issue-demo]');
+      '       node localnet/deploy.mjs --deploy SPECIFICATIONS NEW_SESSION_DIRECTORY --authorize-local-transactions [--issue-demo|--replay-demo]');
   }
   const local = await startLocalnet(source, directory);
   const { session } = local;
@@ -127,12 +127,13 @@ async function main() {
     const reader = await openLocalnetReadClient(source, session.rpc);
     await reader.checkDeployment(generation);
     await writeJSON(join(directory, 'catalog.json'), { format: 'odp-playground-catalog-1', generations: [generation] });
-    if (action === '--issue-demo') {
+    if (action) {
       const result = await runDemoIssuance({
         source, directory, session, generation, chain, Contract: tools.Contract,
         abi: tools.release.contracts.ObjectDigitalPassport.abi,
       });
       console.log(`Verified ${result.issuedCount} demo passports; evidence: ${result.directory}`);
+      if (action === '--replay-demo') return;
     }
     keepOpen = true;
     console.log(`Verified ${generation.generationId} at ${session.rpc}; catalog: ${join(directory, 'catalog.json')}`);
