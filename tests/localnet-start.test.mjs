@@ -42,3 +42,37 @@ test('two fresh Localnet runs have different genesis and accounts with a read-on
   }
   await assert.rejects(startLocalnet(source, firstDir), /EEXIST/);
 });
+
+test('deployment planning uses the pinned ABI8 roster and cannot deploy without authorization', async t => {
+  assert.ok(source, 'Set ODP_SPECIFICATIONS to the pinned checkout and install its chain dependencies first');
+  const { execFile } = await import('node:child_process');
+  const { promisify } = await import('node:util');
+  const { fileURLToPath } = await import('node:url');
+  const cmd = fileURLToPath(new URL('../localnet/deploy.mjs', import.meta.url));
+  const execute = (...args) => promisify(execFile)(process.execPath, [cmd, ...args], { timeout: 8000 });
+  const root = await mkdtemp(join(tmpdir(), 'odp-plan-test-'));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const denied = join(root, 'denied');
+  await assert.rejects(execute('--deploy', source, denied), /authorize-local-transactions/);
+  await assert.rejects(readFile(join(denied, 'session.json')), /ENOENT/);
+
+  const directory = join(root, 'plan');
+  assert.match((await execute('--plan', source, directory)).stdout, /10 ABI8 contract deployments at block 0/);
+  const session = JSON.parse(await readFile(join(directory, 'session.json'), 'utf8'));
+  const plan = JSON.parse(await readFile(join(directory, 'deployment-plan.json'), 'utf8'));
+  assert.equal(plan.genesisHash, session.genesisHash);
+  assert.equal(plan.releaseHash, session.releaseHash);
+  assert.equal(plan.deployer, session.accounts[0]);
+  assert.equal(plan.chainId, '31337');
+  assert.equal(plan.status, 'planned');
+  const [registry, ...satellites] = plan.contracts;
+  assert.equal(registry.name, 'ObjectDigitalPassport');
+  assert.equal(registry.nonce, 0);
+  assert.equal(registry.registry, null);
+  assert.equal(satellites.length, 9);
+  assert.deepEqual(satellites.map(item => item.nonce), [1, 2, 3, 4, 5, 6, 7, 8, 9]);
+  assert.ok(satellites.every(item => item.registry === registry.address && item.creationDataHash !== item.runtimeCodeHash));
+  assert.equal(new Set(plan.contracts.map(item => item.address)).size, 10);
+  await assert.rejects(readFile(join(directory, 'deployment.json')), /ENOENT/);
+  await assert.rejects(readFile(join(directory, 'catalog.json')), /ENOENT/);
+});

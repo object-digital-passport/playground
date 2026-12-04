@@ -30,6 +30,31 @@ The endpoint provides read methods. Deployment and issuance require a separately
 A fresh session stays at block zero. The repository test exercises two live genesis states with
 `ODP_SPECIFICATIONS="$PWD/specifications-reference" npm run test:localnet-start`.
 
+## Prepare and deploy the pinned ABI8 generation
+
+Run the read-only plan from the pinned checkout and use a new output directory:
+
+```sh
+node localnet/deploy.mjs --plan specifications-reference local-data/localnet-plan-01
+```
+
+The plan records the release digest, genesis and deployment identity, along with the deployer, predicted
+addresses, expected runtime hashes and creation-data hashes for the registry and nine satellites. The
+planning process exits at block zero. It creates no deployment journal or catalog.
+
+Once Localnet transactions are authorized, start a **new** isolated session:
+
+```sh
+node localnet/deploy.mjs --deploy specifications-reference local-data/localnet-deploy-01 --authorize-local-transactions
+```
+
+The deploy command records a fresh plan for that session and gives the pinned Specifications deployment
+state machine a signer backed by the in-process test chain. It leaves the network open on success. It
+writes the deployment journal to `deployment.json`, the canonical generation manifest to
+`deployment.json.generation.json` and the Playground catalog to `catalog.json` after read-only revalidation.
+The public loopback endpoint continues to serve read methods. Each session has its own genesis and
+ephemeral account addresses. A later session requires its own deployment and manifest.
+
 ## Verify a locator on a running Localnet
 
 Install the chain dependencies in the pinned checkout before running the read-only verifier.

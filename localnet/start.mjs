@@ -113,7 +113,7 @@ export async function startLocalnet(source, directory, port = 0) {
       accounts: addresses,
     };
     await writeFile(join(directory, 'session.json'), JSON.stringify(session, null, 2) + '\n', { flag: 'wx' });
-    return { session, close };
+    return { session, close, provider: network.provider };
   } catch (error) {
     await close();
     throw error;

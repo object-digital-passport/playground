@@ -17,6 +17,9 @@
     "schema/passport-0.7.schema.json": "d7424f090edd21d1951a3cbe21d35435401084b234e9dd1f4858db8e80537907",
     "schema/bundle-0.7/generation.schema.json": "907dac841a5cb9a6523d98b44e23d8b8209d0beebee4b741df696670c29f526b",
     "schema/bundle-0.7/receipt.schema.json": "cb03733fa106e1e99ecaf73193a71f8d0b71e2e5990b7f8b7779a77434c5520d",
-    "schema/bundle-0.7/manifest.schema.json": "7ab8527ecf67a7e0b361958a29a154c04014d307696e3bb5cf266b0c2522cf7b"
+    "schema/bundle-0.7/manifest.schema.json": "7ab8527ecf67a7e0b361958a29a154c04014d307696e3bb5cf266b0c2522cf7b",
+    "chain/deploy/scripts/deploy-generation.mjs": "648743bdd2d0c80174fe81ca4eff39004ac115bb30936f131e5d7f5e83aebb18",
+    "chain/deploy/scripts/spend-policy.mjs": "3dbfec58adbff1041c0a47dd3819d89f845d5370a49ae28dee4f4fa027c559bb",
+    "chain/deploy/scripts/finality.mjs": "b9ca262b2214ef273bb479329041739535c1b32e41dba6cd82459b1485cb2cdb"
   }
 }
