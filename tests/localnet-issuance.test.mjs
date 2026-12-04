@@ -1,5 +1,8 @@
 import assert from 'node:assert/strict';
 import { execFile } from 'node:child_process';
+import { once } from 'node:events';
+import { openIssuancePlanner } from '../integrations/issuance.mjs';
+import { serveIssuancePreparation } from '../integrations/serve.mjs';
 import { createHash } from 'node:crypto';
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
@@ -17,7 +20,7 @@ const cli = fileURLToPath(new URL('../localnet/prepare-issuance.mjs', import.met
 const fixture = name => fileURLToPath(new URL('../fixtures/' + name, import.meta.url));
 const hex = (value, width) => '0x' + value.toString(16).padStart(width, '0');
 
-test('prepare stable mint intents from both batch formats with the pinned ABI8', async t => {
+test('CLI, SDK and HTTP return identical mint intents for both batch formats', async t => {
   assert.ok(source, 'Set ODP_SPECIFICATIONS to the pinned checkout and install its chain dependencies first');
   const tmp = await mkdtemp(join(tmpdir(), 'odp-issuance-fixture-'));
   t.after(() => rm(tmp, { recursive: true, force: true }));
@@ -65,6 +68,31 @@ test('prepare stable mint intents from both batch formats with the pinned ABI8',
   const { Interface } = createRequire(resolve(source, 'chain/package.json'))('ethers');
   const abi = new Interface(release.contracts.ObjectDigitalPassport.abi);
   const report = await readFile(fixture('demo-report.txt'));
+  const planner = await openIssuancePlanner(source);
+  assert.deepEqual(await planner.prepare({
+    context, batchBytes: await readFile(fixture('demo-batch.csv')), format: 'csv',
+    reportName: 'demo-report.txt', report,
+  }), csv);
+  const server = await serveIssuancePreparation(source);
+  t.after(() => new Promise(resolveClose => server.close(resolveClose)));
+  server.listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  const endpoint = `http://127.0.0.1:${server.address().port}/v1/issuance/prepare`;
+  const request = {
+    context, batch: await readFile(fixture('demo-batch.json'), 'utf8'), format: 'json',
+    report: { name: 'demo-report.txt', base64: report.toString('base64') },
+  };
+  const post = input => fetch(endpoint, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(input),
+  });
+  const response = await post(request);
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), csv);
+  assert.equal((await fetch(endpoint)).status, 405);
+  assert.equal((await post({ ...request, report: { ...request.report, base64: '???=' } })).status, 400);
+  const wrongRpcReport = await post({ ...request, report: { ...request.report, base64: 'dGFtcGVyZWQ=' } });
+  assert.equal(wrongRpcReport.status, 422);
+  assert.match((await wrongRpcReport.json()).error, /SHA-256 mismatch/);
   for (const item of [first, second]) {
     const passport = JSON.parse(item.passportJson);
     assert.equal(passport.passportId, null);
