@@ -30,3 +30,18 @@ To exercise the read-only CLI against fixture responses built from the actual pi
 ```sh
 ODP_SPECIFICATIONS="$PWD/specifications-reference" npm run test:localnet-rpc
 ```
+
+## Pack and restore a Localnet archive
+
+Python 3 provides the ZIP envelope. Use the pinned Specifications chain dependencies for the canonical bundle checks.
+
+```sh
+node localnet/archive.mjs pack specifications-reference bundle-directory trusted-generation.json passport.odpass
+node localnet/archive.mjs verify specifications-reference passport.odpass trusted-generation.json
+```
+
+The input directory contains the canonical `passport.json`, `generation.json`, `receipt.json`, `manifest.json` and original payloads under `files/<sha256>`. Keep the trusted bundle-generation manifest independently of the archive. The commands require chain 31337 and ABI8. Pack preserves the input bytes, validates them before writing the local archive and refuses to replace an existing archive.
+
+The restore command reads the ZIP into isolated temporary storage, checks the bundle and prints its locator, document hash and evidence states. The Localnet tool accepts the single-volume, uncompressed ZIP subset emitted by its pack command. It validates file names, entry counts, metadata and size limits before extracting. With the pinned manifest available locally, it requires no wallet, RPC or original storage host. Receipt contents and live chain history need independent chain evidence.
+
+Run the fixture test with `ODP_SPECIFICATIONS="$PWD/specifications-reference" npm run test:localnet-archive`. It removes the source directory before restoring from the archive.

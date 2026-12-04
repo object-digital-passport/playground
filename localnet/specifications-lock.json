@@ -8,6 +8,14 @@
     "review/v07-abi8-release/release.json": "48eacdcd3157f78712218fa4a36fc9e67330204b4301fe4342cf7f426a6b1e7f",
     "chain/deploy/scripts/release.mjs": "ae2f61c47f4fe7b9b51de660c2302d35d173252dc8b3e18e44e8520153365125",
     "chain/tools/canonical.mjs": "6f6380a0eecba68b64f1f6011dd73703140ee2515fa4002a900ab323e3c7fdae",
-    "chain/package-lock.json": "b06309d826437e0cc10cc5045cafa4fa88939013b5e8e86f64ad95958c57c847"
+    "chain/package-lock.json": "b06309d826437e0cc10cc5045cafa4fa88939013b5e8e86f64ad95958c57c847",
+    "chain/tools/bundle.mjs": "6ef72f988c9ef7951d26a6ba235017a66c2a08a2033ab62c09d4acc59659d0d8",
+    "chain/tools/passport.mjs": "ffab4a6dbaab72ee774f5944b2e7d2936681377cb029395cc6e34f8157e9e112",
+    "chain/tools/edition.mjs": "de3a962e4b7b66b4724257ff88f2b97f6f9b77518698da80cbaebff4ce188bf7",
+    "chain/tools/edition-commitment.mjs": "8d7db726beac812e23a88f521bc25f5589c4cfc9bf1e448feda801d56b9b298f",
+    "schema/passport-0.7.schema.json": "d7424f090edd21d1951a3cbe21d35435401084b234e9dd1f4858db8e80537907",
+    "schema/bundle-0.7/generation.schema.json": "907dac841a5cb9a6523d98b44e23d8b8209d0beebee4b741df696670c29f526b",
+    "schema/bundle-0.7/receipt.schema.json": "cb03733fa106e1e99ecaf73193a71f8d0b71e2e5990b7f8b7779a77434c5520d",
+    "schema/bundle-0.7/manifest.schema.json": "7ab8527ecf67a7e0b361958a29a154c04014d307696e3bb5cf266b0c2522cf7b"
   }
 }
