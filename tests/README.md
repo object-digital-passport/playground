@@ -1,6 +1,6 @@
 # Partner workflow tests
 
-Run the shared batch tests with `npm test` (Node.js 22 or newer).
+Run the shared batch and Localnet generation tests with `npm test` (Node.js 22 or newer).
 
 To reproduce the independent browser runs locally:
 
@@ -11,3 +11,5 @@ npm run test:browser
 ```
 
 The browser tests start a temporary loopback server and use fresh Chromium and WebKit contexts. They cover sample loading, equivalent CSV and JSON imports, duplicate detection before simulation, an original and altered report, and the simulated JSON export. After the page loads, Chromium runs in offline mode and both browsers block all page requests. The tests record wallet access and network requests and expect zero wallet reads and zero external requests.
+
+See the [Localnet instructions](../localnet/README.md) for the read-only ABI8 RPC fixture test.
