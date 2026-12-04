@@ -190,3 +190,19 @@ refuse to write through old locators and keep their original read identity.
 Retain the previous catalog, trusted generation manifests, archives and deployment journals. Archive
 integrity can be verified from retained files. A live chain answer still requires the historical network
 and is unavailable when the in-memory session closes.
+
+## Verify an archived passport against Localnet
+
+An independent reader can verify a unique digital passport from the archive and two retained
+manifests while the original Localnet is available. The issuer's plan and the source files are
+unnecessary for this check.
+
+```sh
+node localnet/verify-passport.mjs specifications-reference passport.odpass trusted-generation.json catalog.json http://127.0.0.1:8545
+```
+
+The client restores the archive into temporary storage, checks the independently pinned deployment and
+compares its card, classification and commitments with ABI8 state at a recorded block. It reconstructs
+the mint digest from the archive and verifies the mint transaction and both events. The report includes
+the observed revocation state. It leaves identity and physical evidence at their independent statuses.
+The offline archive verifier remains available after the chain stops.

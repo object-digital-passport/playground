@@ -1,3 +1,4 @@
+import { pathToFileURL } from 'node:url';
 import { isPassportId } from './generation.mjs';
 import { openLocalnetReadClient } from './read-only-rpc.mjs';
 import { loadSavedIssuance } from './saved-issuance.mjs';
@@ -60,6 +61,11 @@ async function main() {
   if (item?.status !== 'prepared') throw new Error('Choose a prepared issuance row');
 
   await client.checkDeployment(generation);
+  const verified = await observeMintReceipt(client, generation, plan, item, transactionHash);
+  console.log(JSON.stringify(verified, null, 2));
+}
+
+export async function observeMintReceipt(client, generation, plan, item, transactionHash) {
   const expectedInput = client.encodeDigitalMint(item.mint, item.operationId);
   const [tx, receipt] = await Promise.all([client.readTransaction(transactionHash), client.readReceipt(transactionHash)]);
   checkTransaction(tx, receipt, plan, transactionHash, expectedInput);
@@ -82,7 +88,7 @@ async function main() {
     throw new Error('Canonical mint inclusion or generation identity changed');
   }
 
-  console.log(JSON.stringify({
+  return {
     format: 'odp-bundle-receipt-0.7',
     generationId: generation.generationId,
     chainId: generation.chainId,
@@ -92,10 +98,10 @@ async function main() {
     blockNumber: String(blockNumber),
     blockHash: receipt.blockHash,
     operationId: item.operationId,
-  }, null, 2));
+  };
 }
 
-try {
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) try {
   await main();
 } catch (error) {
   console.error(error.message);

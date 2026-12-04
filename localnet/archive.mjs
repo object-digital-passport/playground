@@ -81,12 +81,7 @@ function checkJsonDepth(bytes) {
   }
 }
 
-async function main() {
-  const [action, source, input, trustedPath, output] = process.argv.slice(2);
-  if (!source || !input || !trustedPath || (action === 'pack' ? !output : action !== 'verify' || output)) {
-    throw new Error('Usage: node localnet/archive.mjs verify SPECIFICATIONS BUNDLE.odpass TRUSTED-GENERATION.json\n' +
-      '       node localnet/archive.mjs pack SPECIFICATIONS BUNDLE_DIRECTORY TRUSTED-GENERATION.json OUTPUT.odpass');
-  }
+async function loadBundleTools(source, trustedPath) {
   await verifyInputs(source);
   const fromSource = relative => import(pathToFileURL(resolve(source, relative)).href);
   const { parseJSONBytes, sha256 } = await fromSource('chain/tools/canonical.mjs');
@@ -100,13 +95,11 @@ async function main() {
     throw new Error('Expected a trusted Localnet ABI8 bundle-generation manifest');
   }
 
-  if (action === 'pack') {
-    const entries = await readEntries(input);
-    validateBundleEntries(entries, { trustedGeneration });
-    await pack(entries, output);
-    return;
-  }
+  return { trustedGeneration, validateBundleEntries, sha256 };
+}
 
+export async function readVerifiedArchive(source, input, trustedPath) {
+  const { trustedGeneration, validateBundleEntries, sha256 } = await loadBundleTools(source, trustedPath);
   const stage = await mkdtemp(join(tmpdir(), 'odp-restore-'));
   try {
     await exec('python3', [envelope, 'restore', resolve(input), stage]);
@@ -114,17 +107,35 @@ async function main() {
     const { documents, report } = validateBundleEntries(entries, { trustedGeneration });
     const { generationId, chainId, registry, passportId } = documents.receipt;
     const passportBytes = entries.find(entry => entry.name === 'passport.json').bytes;
-    console.log(JSON.stringify({
+    return { documents, evidence: {
       locator: { generationId, chainId, registry, passportId },
       documentHash: 'sha256:' + sha256(passportBytes).slice(2),
       ...report,
-    }, null, 2));
+    } };
   } finally {
     await rm(stage, { recursive: true, force: true });
   }
 }
 
-try {
+async function main() {
+  const [action, source, input, trustedPath, output] = process.argv.slice(2);
+  if (!source || !input || !trustedPath || (action === 'pack' ? !output : action !== 'verify' || output)) {
+    throw new Error('Usage: node localnet/archive.mjs verify SPECIFICATIONS BUNDLE.odpass TRUSTED-GENERATION.json\n' +
+      '       node localnet/archive.mjs pack SPECIFICATIONS BUNDLE_DIRECTORY TRUSTED-GENERATION.json OUTPUT.odpass');
+  }
+  if (action === 'pack') {
+    const { trustedGeneration, validateBundleEntries } = await loadBundleTools(source, trustedPath);
+    const entries = await readEntries(input);
+    validateBundleEntries(entries, { trustedGeneration });
+    await pack(entries, output);
+    return;
+  }
+
+  const { evidence } = await readVerifiedArchive(source, input, trustedPath);
+  console.log(JSON.stringify(evidence, null, 2));
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) try {
   await main();
 } catch (error) {
   console.error(error.stderr?.trim() || error.message);

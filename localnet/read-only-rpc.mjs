@@ -72,6 +72,9 @@ export async function openLocalnetReadClient(source, rpcUrl) {
   return {
     readJSON,
     fromSource,
+    build: {
+      sourceCommit: release.sourceCommit, compilerVersion: release.compilerVersion, buildInfoHash: release.buildInfoHash,
+    },
     checkDeployment: generation => verifyGeneration(generation, rpc, runtime),
     readChainId: rpc.chainId,
     readBlock,
@@ -79,6 +82,14 @@ export async function openLocalnetReadClient(source, rpcUrl) {
     readReceipt: hash => readRpc('eth_getTransactionReceipt', [hash]),
     encodeDigitalMint: (mint, operationId) => registryAbi.encodeFunctionData('mintDigital', [mint, operationId]),
     parseRegistryLog: log => registryAbi.parseLog(log),
+    async readPassport(registry, passportId, block) {
+      const methods = ['getPassportHeader', 'getPassportMedia', 'getPassportClassification'];
+      return Promise.all(methods.map(async method => {
+        const data = registryAbi.encodeFunctionData(method, [passportId]);
+        const value = await readContract(registry, data, block);
+        return registryAbi.decodeFunctionResult(method, value)[0];
+      }));
+    },
     async readMintOperation(registry, issuer, operationId, block) {
       const data = registryAbi.encodeFunctionData('getMintOperation', [issuer, operationId]);
       const result = await readContract(registry, data, block);

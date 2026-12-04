@@ -50,7 +50,7 @@ async function writeText(path, value) {
   await writeFile(path, value, { flag: 'wx' });
 }
 
-async function makeArchive({ source, output, item, receipt, canonicalize, bundleGenerationPath, bundleGeneration }) {
+async function makeArchive({ source, output, item, receipt, canonicalize, bundleGenerationPath, bundleGeneration, catalog, rpc }) {
   const directory = join(output, `row-${item.row}`);
   await mkdir(directory);
   await mkdir(join(directory, 'files'));
@@ -65,7 +65,7 @@ async function makeArchive({ source, output, item, receipt, canonicalize, bundle
   await copyFile(fixture, join(directory, item.payload.path));
   const archive = join(output, `row-${item.row}.odpass`);
   await tool('./archive.mjs', 'pack', source, directory, bundleGenerationPath, archive);
-  const { stdout } = await tool('./archive.mjs', 'verify', source, archive, bundleGenerationPath);
+  const { stdout } = await tool('./verify-passport.mjs', source, archive, bundleGenerationPath, catalog, rpc);
   await writeText(join(output, `row-${item.row}.verification.json`), stdout);
 }
 
@@ -152,7 +152,7 @@ export async function runDemoIssuance({ source, directory, session, generation, 
     for (const item of plan.items.filter(item => item.status === 'prepared')) {
       const receipt = verified.get(item.operationId);
       if (!receipt) throw new Error(`Missing verified receipt for row ${item.row}`);
-      await makeArchive({ source, output, item, receipt, canonicalize, bundleGenerationPath, bundleGeneration });
+      await makeArchive({ source, output, item, receipt, canonicalize, bundleGenerationPath, bundleGeneration, catalog, rpc });
     }
     return { directory: output, issuedCount: verified.size };
   } finally {

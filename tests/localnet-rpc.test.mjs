@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { execFile } from 'node:child_process';
-import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { copyFile, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
@@ -74,6 +74,9 @@ test('locator CLI checks the pinned ABI8 roster through read-only JSON-RPC', { t
   const transactionHash = hex(80, 64);
   let transaction;
   let receipt;
+  let mockedPassport;
+  let changedMedia = false;
+  let revoked = false;
   let reset = false;
   let wrongBinding = false;
   const server = createServer(async (request, response) => {
@@ -113,9 +116,18 @@ test('locator CLI checks the pinned ABI8 roster through read-only JSON-RPC', { t
         case 'eth_call':
           if (params[0].to === registryAddress) {
             assert.equal(params[1], '0xc');
-            const [issuer, operationId] = registryAbi.decodeFunctionData('getMintOperation', params[0].data);
-            assert.equal(issuer, hex(1, 40));
-            result = registryAbi.encodeFunctionResult('getMintOperation', operationStates.get(operationId) ?? noOperation);
+            const details = registryAbi.parseTransaction({ data: params[0].data });
+            if (details.name === 'getMintOperation') {
+              const [issuer, operationId] = details.args;
+              assert.equal(issuer, hex(1, 40));
+              result = registryAbi.encodeFunctionResult('getMintOperation', operationStates.get(operationId) ?? noOperation);
+            } else {
+              assert.equal(details.args[0], mockedPassport.id);
+              let record = mockedPassport[details.name];
+              if (details.name === 'getPassportMedia' && changedMedia) record = { ...record, dataHash: hex(90, 64) };
+              if (details.name === 'getPassportClassification' && revoked) record = { ...record, revoked };
+              result = registryAbi.encodeFunctionResult(details.name, [record]);
+            }
           } else {
             assert.deepEqual(params, [{ to: params[0].to, data: iface.encodeFunctionData('odpRegistry') }, '0xa']);
             assert.ok(contracts.slice(1).some(contract => contract.address === params[0].to));
@@ -228,6 +240,61 @@ test('locator CLI checks the pinned ABI8 roster through read-only JSON-RPC', { t
   assert.equal(output.passportId, passportId);
   assert.equal(output.operationId, first.operationId);
   assert.equal(output.blockHash, snapshotHash);
+  const { canonicalize } = await import(pathToFileURL(resolve(source, 'chain/tools/canonical.mjs')));
+  const bundleGeneration = {
+    format: 'odp-bundle-generation-0.7', odpVersion: '0.7', chainId: '31337',
+    generationId: generation.generationId, registry: registryAddress, abiGeneration: pin.abiGeneration,
+    registryRuntimeCodeHash: generation.registry.runtimeCodeHash, registryDeploymentBlock: '1',
+    build: { sourceCommit: release.sourceCommit, compilerVersion: release.compilerVersion, buildInfoHash: release.buildInfoHash },
+    satellites: generation.satellites.map((item, index) => ({
+      role: item.role, address: item.address, runtimeCodeHash: item.runtimeCodeHash,
+      abiGeneration: pin.abiGeneration, deploymentBlock: String(index + 2),
+    })),
+    absentSatelliteRoles: [],
+  };
+  const trust = join(temporary, 'trusted-generation.json');
+  await writeFile(trust, canonicalize(bundleGeneration));
+  const staging = join(temporary, 'archive-source');
+  await mkdir(join(staging, 'files'), { recursive: true });
+  await writeFile(join(staging, 'passport.json'), first.passportJson);
+  await writeFile(join(staging, 'generation.json'), canonicalize(bundleGeneration));
+  await writeFile(join(staging, 'receipt.json'), canonicalize(output));
+  await writeFile(join(staging, 'manifest.json'), canonicalize({
+    format: 'odp-bundle-manifest-0.7', passportFile: 'passport.json', generationFile: 'generation.json',
+    receiptFile: 'receipt.json', files: [first.payload],
+  }));
+  await copyFile(localFile('../fixtures/demo-report.txt'), join(staging, first.payload.path));
+  const archive = join(temporary, 'passport.odpass');
+  await exec(process.execPath, [localFile('../localnet/archive.mjs'), 'pack', source, staging, trust, archive]);
+  await rm(staging, { recursive: true });
+  mockedPassport = {
+    id: passportId,
+    getPassportHeader: {
+      passportId, contractVersion: 7, creator: plan.issuer, creatorId: 'C-fixture',
+      year: core.year, month: core.month, title: core.title, authorName: core.authorName,
+      shortDescription: core.shortDescription, domain: core.domain, objectType: 'digital',
+    },
+    getPassportMedia: first.mint,
+    getPassportClassification: {
+      contentClass: core.contentClass, lifecycleStatus: core.lifecycleStatus, aiStatus: core.aiStatus,
+      verificationMethod: core.verificationMethod, editionModel: core.editionModel, timestamp: 1796407200, revoked: false,
+      revokedAt: 0, revocationReasonHash: hex(0, 64),
+    },
+  };
+  const readPassport = () => exec(process.execPath, [
+    localFile('../localnet/verify-passport.mjs'), source, archive, trust, catalog, endpoint,
+  ]);
+  const readback = JSON.parse((await readPassport()).stdout);
+  assert.equal(readback.locator.passportId, passportId);
+  assert.equal(readback.chainEvidence, 'receipt-and-passport-match');
+  assert.equal(readback.issuerIdentity, 'unverified');
+  assert.equal(readback.receivedFromRegistry.revoked, false);
+  changedMedia = true;
+  await assert.rejects(readPassport(), /Hash mismatch: dataHash/);
+  changedMedia = false;
+  revoked = true;
+  assert.equal(JSON.parse((await readPassport()).stdout).receivedFromRegistry.revoked, true);
+
   receipt.status = '0x0';
   await assert.rejects(checkReceipt(), /receipt contradicts/);
   receipt.status = '0x1';
