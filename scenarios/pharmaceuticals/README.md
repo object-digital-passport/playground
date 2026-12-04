@@ -1,6 +1,6 @@
 # Pharmaceuticals
 
-Status: proposed; no live integration yet.
+Status: [local synthetic demo](../../web/README.md).
 
 Participants: Manufacturers. Goal: Supplemental batch and unit traceability.
 

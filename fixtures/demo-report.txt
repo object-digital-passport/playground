@@ -1,0 +1,4 @@
+ODP Playground — fictional batch report
+Claimant: Example Batch Lab (fictional)
+Lot: DEMO-042
+Observation: This synthetic file exercises document integrity checks.

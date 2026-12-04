@@ -1,0 +1,16 @@
+{
+  "name": "odp-playground",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "test": "node --test tests/demo.test.mjs",
+    "test:browser": "node --test tests/demo.browser.test.mjs",
+    "start": "node web/serve.mjs"
+  },
+  "devDependencies": {
+    "playwright": "1.62.1"
+  }
+}

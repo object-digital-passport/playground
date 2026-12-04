@@ -1,0 +1,106 @@
+import assert from 'node:assert/strict';
+import { once } from 'node:events';
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { after, before, test } from 'node:test';
+import { chromium, webkit } from 'playwright';
+import { prepareBatch } from '../integrations/demo/batch.mjs';
+import { serveDemo } from '../web/serve.mjs';
+
+const fixturePath = name => fileURLToPath(new URL('../fixtures/' + name, import.meta.url));
+const fixture = name => readFile(fixturePath(name));
+const expected = await prepareBatch((await fixture('demo-batch.json')).toString(), 'json');
+const report = await fixture('demo-report.txt');
+const server = serveDemo();
+let origin;
+
+before(async () => {
+  server.listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  origin = `http://127.0.0.1:${server.address().port}`;
+});
+after(() => new Promise(resolve => server.close(resolve)));
+
+for (const { engine, format, width } of [
+  { engine: chromium, format: 'csv', width: 1200 },
+  { engine: webkit, format: 'json', width: 390 },
+]) {
+  test(`${engine.name()} reproduces the ${format.toUpperCase()} batch in a new browser context`, { timeout: 30000 },
+    async () => {
+      const browser = await engine.launch({ timeout: 10000 });
+      let temporary;
+      try {
+        temporary = await mkdtemp(join(tmpdir(), 'odp-demo-test-'));
+        const altered = join(temporary, 'demo-report.txt');
+        await writeFile(altered, Buffer.concat([report, Buffer.from('altered')]));
+        const context = await browser.newContext({ viewport: { width, height: 900 } });
+        const page = await context.newPage();
+        page.setDefaultTimeout(5000);
+        const externalRequests = [];
+        const errors = [];
+        page.on('pageerror', error => errors.push(error.message));
+        await page.route('**/*', route => {
+          if (new URL(route.request().url()).origin === origin) return route.continue();
+          externalRequests.push(route.request().url());
+          return route.abort();
+        });
+        await page.addInitScript(() => {
+          window.walletReads = 0;
+          Object.defineProperty(window, 'ethereum', {
+            get() {
+              window.walletReads += 1;
+              throw new Error('Demo attempted to access a wallet');
+            },
+          });
+        });
+
+        await page.goto(origin);
+        await page.getByRole('button', { name: 'Load sample' }).click();
+        await page.getByText('Sample batch and mock report loaded.').waitFor();
+        await page.getByText('SHA-256 matches', { exact: true }).first().waitFor();
+        assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
+        await page.unrouteAll();
+        await page.route('**/*', route => {
+          externalRequests.push(route.request().url());
+          return route.abort();
+        });
+        if (engine === chromium) await context.setOffline(true);
+
+        await page.locator('#batch').setInputFiles(fixturePath(`demo-batch.${format}`));
+        await page.getByText('Batch imported.', { exact: false }).waitFor().catch(async error => {
+          const problem = await page.locator('#error').textContent();
+          throw new Error(problem || error.message, { cause: error });
+        });
+        await page.getByText('3 rows · 2 unique · 1 duplicate').waitFor();
+        await page.getByText('Duplicate of row 1 · excluded').waitFor();
+        await page.getByText('Evidence file missing', { exact: true }).first().waitFor();
+        assert.equal(await page.getByText('0001', { exact: true }).count(), 2);
+
+        const selectReport = path => page.locator('#attachment').setInputFiles(path);
+        await selectReport(fixturePath('demo-report.txt'));
+        await page.getByText('SHA-256 matches', { exact: true }).first().waitFor();
+        await selectReport(altered);
+        await page.getByText('SHA-256 mismatch', { exact: true }).first().waitFor();
+        await page.getByRole('button', { name: 'Simulate issuance' }).click();
+        await page.getByRole('heading', { name: 'Simulated result' }).waitFor();
+        const [download] = await Promise.all([
+          page.waitForEvent('download'),
+          page.getByRole('button', { name: 'Export simulated result' }).click(),
+        ]);
+        const result = JSON.parse(await readFile(await download.path(), 'utf8'));
+        assert.equal(download.suggestedFilename(), 'odp-playground-simulated-result.json');
+        assert.deepEqual(result.origin, { environment: 'demo', simulated: true });
+        assert.equal(result.batchDigest, expected.digest);
+        assert.deepEqual(result.items.map(item => item.issuance), ['simulated', 'simulated', 'duplicate-excluded']);
+        assert.ok(result.items.every(item => item.attachment.integrity === 'mismatch'));
+        assert.deepEqual(errors, []);
+        assert.deepEqual(externalRequests, []);
+        assert.equal(await page.evaluate(() => window.walletReads), 0);
+      } finally {
+        await browser.close();
+        if (temporary) await rm(temporary, { recursive: true });
+      }
+    });
+}
