@@ -16,6 +16,7 @@ const localFile = path => fileURLToPath(new URL(path, import.meta.url));
 const verifier = localFile('../localnet/verify-locator.mjs');
 const preparer = localFile('../localnet/prepare-issuance.mjs');
 const reconciler = localFile('../localnet/reconcile-issuance.mjs');
+const receiptVerifier = localFile('../localnet/verify-mint-receipt.mjs');
 const hex = (value, width) => '0x' + value.toString(16).padStart(width, '0');
 
 test('locator CLI checks the pinned ABI8 roster through read-only JSON-RPC', { timeout: 20000 }, async t => {
@@ -68,6 +69,9 @@ test('locator CLI checks the pinned ABI8 roster through read-only JSON-RPC', { t
   const operationStates = new Map();
   const noOperation = [hex(0, 64), ''];
   let snapshotChanged = false;
+  const transactionHash = hex(80, 64);
+  let transaction;
+  let receipt;
   let reset = false;
   let wrongBinding = false;
   const server = createServer(async (request, response) => {
@@ -83,11 +87,22 @@ test('locator CLI checks the pinned ABI8 roster through read-only JSON-RPC', { t
           break;
         case 'eth_getBlockByNumber':
           if (params[0] === 'latest' || params[0] === '0xc') {
-            result = { number: '0xc', hash: snapshotChanged && params[0] === '0xc' ? hex(44, 64) : snapshotHash };
+            result = {
+              number: '0xc', hash: snapshotChanged && params[0] === '0xc' ? hex(44, 64) : snapshotHash,
+              transactions: [transactionHash],
+            };
           } else {
             assert.ok(['0x0', '0xa'].includes(params[0]));
             result = { hash: params[0] === '0x0' ? genesisHash : reset ? hex(42, 64) : deploymentBlockHash };
           }
+          break;
+        case 'eth_getTransactionByHash':
+          assert.deepEqual(params, [transactionHash]);
+          result = transaction ?? null;
+          break;
+        case 'eth_getTransactionReceipt':
+          assert.deepEqual(params, [transactionHash]);
+          result = receipt ?? null;
           break;
         case 'eth_getCode':
           assert.equal(params[1], '0xa');
@@ -158,6 +173,42 @@ test('locator CLI checks the pinned ABI8 roster through read-only JSON-RPC', { t
   assert.equal(JSON.parse((await reconcile()).stdout).rows[1].status, 'digest-conflict');
   snapshotChanged = true;
   await assert.rejects(reconcile(), /snapshot changed/);
+  snapshotChanged = false;
+  const checkReceipt = () => exec(process.execPath, [receiptVerifier, source, catalog, planPath,
+    '1', transactionHash, endpoint], { timeout: 8000 });
+  await assert.rejects(checkReceipt(), /Transaction or receipt unavailable/);
+  const inclusion = { blockHash: snapshotHash, blockNumber: '0xc' };
+  const actor = { from: plan.issuer, to: registryAddress };
+  transaction = {
+    ...inclusion, ...actor, hash: transactionHash, value: '0x0',
+    input: registryAbi.encodeFunctionData('mintDigital', [first.mint, first.operationId]),
+  };
+  const event = (name, args) => ({
+    ...inclusion, address: registryAddress, transactionHash, removed: false,
+    ...registryAbi.encodeEventLog(registryAbi.getEvent(name), args),
+  });
+  const core = first.mint.core;
+  const commit = event('MintOperationCommitted', [plan.issuer, first.operationId, first.operationDigest, passportId]);
+  const minted = event('PassportMinted', [passportId, passportId, plan.issuer, 'C-fixture', core.title, core.authorName,
+    core.domain, 'digital', core.contentClass, core.year, core.month, first.mint.dataHash, first.mint.anchorsHash,
+    first.mint.anchorTypesMask, 1796407200, first.operationId]);
+  receipt = { ...inclusion, ...actor, transactionHash, status: '0x1', logs: [commit, minted] };
+  const output = JSON.parse((await checkReceipt()).stdout);
+  const Ajv = require('ajv/dist/2020.js').default;
+  const schema = JSON.parse(await readFile(resolve(source, 'schema/bundle-0.7/receipt.schema.json'), 'utf8'));
+  const validate = new Ajv().compile(schema);
+  assert.equal(validate(output), true, JSON.stringify(validate.errors));
+  assert.equal(output.passportId, passportId);
+  assert.equal(output.operationId, first.operationId);
+  assert.equal(output.blockHash, snapshotHash);
+  receipt.status = '0x0';
+  await assert.rejects(checkReceipt(), /receipt contradicts/);
+  receipt.status = '0x1';
+  receipt.logs = [commit];
+  await assert.rejects(checkReceipt(), /Missing or ambiguous ABI8 mint events/);
+  receipt.logs = [commit, minted];
+  snapshotChanged = true;
+  await assert.rejects(checkReceipt(), /Canonical mint inclusion/);
   snapshotChanged = false;
   plan.items[0].operationDigest = hex(99, 64);
   await writeFile(planPath, JSON.stringify(plan));

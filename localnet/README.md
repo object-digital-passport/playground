@@ -91,3 +91,18 @@ recorded block. The block hash and deployment identity are checked again before 
 - `no-commit-observed` means the operation was absent at the reported block. Check pending or unknown
   transaction outcomes before deciding whether to retry.
 - `duplicate-excluded` retains the original row reference and requires no contract call.
+
+## Verify a mint receipt before packing
+
+With the saved plan, catalog and a transaction hash from the authorized Localnet run:
+
+```sh
+node localnet/verify-mint-receipt.mjs specifications-reference catalog.json issuance-plan.json 1 0xTRANSACTION_HASH http://127.0.0.1:8545 > receipt.json
+```
+
+Use the row number in the saved plan and the full transaction hash. The verifier checks the original
+deployment, sender, destination and exact `mintDigital` input. It compares the successful receipt,
+both ABI8 mint events, the registry operation at that block and transaction inclusion in the block.
+The output conforms to the canonical bundle receipt schema on success. Keep it with the matching
+canonical passport and original evidence for the archive. This command covers direct registry calls
+by the saved issuer account and verifies inclusion through the selected Localnet RPC.
