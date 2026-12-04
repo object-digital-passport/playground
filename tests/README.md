@@ -17,3 +17,5 @@ See the [Localnet instructions](../localnet/README.md) for the read-only ABI8 RP
 The [Localnet archive test](../localnet/README.md) exercises pack and restore with canonical fixture inputs and no chain or file host. It checks that a replaced payload, missing original and mismatched trusted manifest fail.
 
 The [Localnet issuance preparation test](../localnet/README.md) checks deterministic CSV/JSON results and ABI8 encoding locally.
+
+The [Localnet startup test](../localnet/README.md) opens two isolated Hardhat sessions on loopback and checks that their genesis hashes and accounts differ and the chain stays at block zero.

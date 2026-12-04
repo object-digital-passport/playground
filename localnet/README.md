@@ -10,7 +10,25 @@ node localnet/verify-inputs.mjs specifications-reference
 
 The preflight checks exact on-disk SHA-256 values against [the lock](specifications-lock.json). The lock records the canonical release hash used by the Specifications deployer and the raw hash of the matching published ABI8 bundle. The chain lockfile pins the runtime tools at the selected revision. The release bundle embeds its original build inputs and compiler information.
 
-This command reads local files and Git metadata. Localnet startup, deployment identity, issuance, restore and CI are separate implementation steps.
+This command reads local files and Git metadata. Starting the isolated network, verification, offline preparation and archive handling have separate commands.
+
+## Start a fresh, read-only Localnet
+
+After installing dependencies in the pinned Specifications checkout, start an isolated Hardhat network:
+
+```sh
+node localnet/start.mjs specifications-reference local-data/localnet-run-01
+```
+
+Create the parent directory first (for example, `mkdir -p local-data`). Each run requires a new session
+directory. The command starts chain 31337 on a free port at 127.0.0.1, creates two ephemeral funded test
+accounts in genesis and records their public addresses, the endpoint and genesis hash in `session.json`.
+The session is tied to the running process. Restart into a different directory to get a new generation ID,
+accounts and genesis. Ctrl-C stops the session.
+
+The endpoint provides read methods. Deployment and issuance require a separately authorized workflow.
+A fresh session stays at block zero. The repository test exercises two live genesis states with
+`ODP_SPECIFICATIONS="$PWD/specifications-reference" npm run test:localnet-start`.
 
 ## Verify a locator on a running Localnet
 
