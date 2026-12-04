@@ -1,0 +1,10 @@
+{
+  "repository": "https://github.com/object-digital-passport/specifications.git",
+  "revision": "664455e981ccbbb62859ea5f78495fee316e32b5",
+  "abiGeneration": "0.7-redesign-8",
+  "canonicalReleaseHash": "sha256:7392c8214e7f1258e3dc886ce89f5b5df30f65bca6d0ace2d1b7b3006ca414d7",
+  "files": {
+    "review/v07-abi8-release/release.json": "48eacdcd3157f78712218fa4a36fc9e67330204b4301fe4342cf7f426a6b1e7f",
+    "chain/package-lock.json": "b06309d826437e0cc10cc5045cafa4fa88939013b5e8e86f64ad95958c57c847"
+  }
+}
