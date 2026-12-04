@@ -66,3 +66,20 @@ code or a nonzero nonce. It rechecks the block hash, genesis and deployer pendin
 returning. Its report refers to observed state at specific points in time. Recheck that state
 before any later send, and assess operator independence separately. Use a fresh packet if the
 deployer, fee limits, release or intended generation changes.
+
+## Verify a completed deployment
+
+After an authorized deployment, retain the original review packet separately from the recovered journal.
+Use its journal template and fill each planned entry with the actual transaction hash. Keep the original
+contract order, addresses, nonces and proposal digest.
+
+```sh
+node amoy/verify-deployment.mjs specifications-reference amoy-review.json amoy-journal.json "$AMOY_GENESIS_HASH" \
+  --authorize-read-only-amoy-rpc > amoy-deployment-observation.json
+```
+
+The two configured readers must agree on a common confirmed block and on each transaction's inclusion,
+receipt and charged fee. The command checks the exact creation data, sender, nonce, destination, protocol
+runtime hashes at the common block and all nine satellite bindings. Fee checks compare both the
+transaction caps and the observed fees with the reviewed bounds. The resulting file is a read-only
+observation for review. Check operator independence separately and retain the journal for reconciliation.

@@ -3,31 +3,31 @@ import { pathToFileURL } from 'node:url';
 import { loadReleaseTools } from '../integrations/deployment-plan.mjs';
 import { buildAmoyReview } from './prepare.mjs';
 
-const hash = /^0x[0-9a-f]{64}$/;
+export const hash = /^0x[0-9a-f]{64}$/;
 const readMethods = new Set([
   'eth_chainId', 'eth_blockNumber', 'eth_getBlockByNumber', 'eth_getTransactionCount', 'eth_getBalance', 'eth_getCode',
+  'eth_getTransactionByHash', 'eth_getTransactionReceipt', 'eth_call',
 ]);
 
-function quantity(value) {
+export function quantity(value) {
   if (typeof value !== 'string' || !/^0x(?:0|[1-9a-f][0-9a-f]*)$/.test(value)) {
     throw new Error('Malformed RPC quantity');
   }
   return BigInt(value);
 }
 
-function commonBlock(before, after, expectedNumber) {
+export function commonBlock(before, after, expectedNumber) {
   if (!before || !after || !hash.test(before.hash ?? '') || before.hash !== after.hash ||
       quantity(before.number) !== expectedNumber || quantity(after.number) !== expectedNumber) {
     throw new Error('RPC operators disagree on the common block');
   }
 }
 
-async function validatePacket(source, packet) {
+export async function validatePacket(tools, packet) {
   const proposal = packet?.proposal;
   if (!proposal || proposal.status !== 'prepared-for-review' || packet.recoveryJournalTemplate?.status !== 'not-started') {
     throw new Error('Expected an unexecuted Amoy review packet');
   }
-  const tools = await loadReleaseTools(source);
   const { canonicalize } = await tools.fromSource('chain/tools/canonical.mjs');
   const { budget, chainId, generationId, deployer, rpcOperators, confirmations } = proposal;
   const {
@@ -41,12 +41,11 @@ async function validatePacket(source, packet) {
   return proposal;
 }
 
-export async function verifyAmoyReadiness(source, packet, expectedGenesis, readers) {
+export function amoyObservers(expectedGenesis, readers) {
   if (typeof expectedGenesis !== 'string' || !hash.test(expectedGenesis) || /^0x0+$/.test(expectedGenesis) ||
       !Array.isArray(readers) || readers.length !== 2 || new Set(readers).size !== 2) {
     throw new Error('Expected an independently pinned genesis and two RPC readers');
   }
-  const proposal = await validatePacket(source, packet);
   const both = async (method, params = []) => Promise.all(readers.map(reader => reader(method, params)));
   const blocks = tag => both('eth_getBlockByNumber', [tag, false]);
   const sameChainAndGenesis = async () => {
@@ -57,6 +56,12 @@ export async function verifyAmoyReadiness(source, packet, expectedGenesis, reade
     }
   };
 
+  return { both, blocks, sameChainAndGenesis };
+}
+
+export async function verifyAmoyReadiness(source, packet, expectedGenesis, readers) {
+  const proposal = await validatePacket(await loadReleaseTools(source), packet);
+  const { both, blocks, sameChainAndGenesis } = amoyObservers(expectedGenesis, readers);
   await sameChainAndGenesis();
   const [heightA, heightB] = (await both('eth_blockNumber')).map(quantity);
   const confirmations = BigInt(proposal.confirmations);
@@ -160,20 +165,25 @@ function rpcReader(url, operator) {
   };
 }
 
+export function configuredAmoyReaders() {
+  const [a, b] = ['ODP_AMOY_RPC_A', 'ODP_AMOY_RPC_B'].map(endpoint);
+  if (a.origin === b.origin) throw new Error('Configure different RPC origins');
+  return [rpcReader(a, 'A'), rpcReader(b, 'B')];
+}
+
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   try {
     const [source, packetPath, genesis, authorization] = process.argv.slice(2);
     if (!source || !packetPath || !genesis || authorization !== '--authorize-read-only-amoy-rpc') {
       throw new Error('Usage: node amoy/readiness.mjs SPECIFICATIONS REVIEW.json GENESIS_HASH --authorize-read-only-amoy-rpc');
     }
-    const [a, b] = ['ODP_AMOY_RPC_A', 'ODP_AMOY_RPC_B'].map(endpoint);
-    if (a.origin === b.origin) throw new Error('Configure different RPC origins');
+    const readers = configuredAmoyReaders();
     const info = await lstat(packetPath);
     if (!info.isFile() || info.size > 128 * 1024) throw new Error('Expected an Amoy review file of up to 128 KiB');
     const tools = await loadReleaseTools(source);
     const { parseJSONBytes } = await tools.fromSource('chain/tools/canonical.mjs');
     const packet = parseJSONBytes(await readFile(packetPath));
-    const report = await verifyAmoyReadiness(source, packet, genesis, [rpcReader(a, 'A'), rpcReader(b, 'B')]);
+    const report = await verifyAmoyReadiness(source, packet, genesis, readers);
     console.log(JSON.stringify(report, null, 2));
   } catch (error) {
     console.error(error.message);

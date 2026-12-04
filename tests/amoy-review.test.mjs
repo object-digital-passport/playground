@@ -6,8 +6,10 @@ import { test } from 'node:test';
 import { pathToFileURL } from 'node:url';
 import { prepareAmoyReview } from '../amoy/prepare.mjs';
 import { verifyAmoyReadiness } from '../amoy/readiness.mjs';
+import { verifyAmoyDeployment } from '../amoy/verify-deployment.mjs';
+import { loadReleaseTools } from '../integrations/deployment-plan.mjs';
 
-test('validates the Amoy review packet and two read-only RPC observations', async t => {
+test('validates Amoy planning, readiness and recorded deployments on two read-only RPCs', async t => {
   const source = process.env.ODP_SPECIFICATIONS;
   assert.ok(source, 'Set ODP_SPECIFICATIONS to the pinned checkout and install its chain dependencies first');
   const directory = await mkdtemp(join(tmpdir(), 'odp-amoy-review-'));
@@ -111,4 +113,80 @@ test('validates the Amoy review packet and two read-only RPC observations', asyn
   override = {};
   await assert.rejects(check(result, '0x' + '4'.repeat(64)), /genesis disagrees/);
   await assert.rejects(check({ ...result, proposal: { ...proposal, assumedStartNonce: 1 } }), /packet was changed/);
+
+  const tools = await loadReleaseTools(source);
+  const used = [];
+  const simulatedJournal = structuredClone(recoveryJournalTemplate);
+  const byteHash = value => '0x' + value.toString(16).padStart(64, '0');
+  const decodedBinding = new tools.Interface(raw.contracts.ODPEditionUnits.abi);
+  for (const [index, contract] of proposal.contracts.entries()) {
+    const transactionHash = byteHash(index + 100);
+    simulatedJournal.entries[index].transactionHash = transactionHash;
+    const address = contract.address;
+    const args = contract.role ? [registry.address] : [];
+    const input = await tools.deploymentData(raw.contracts[contract.name], args);
+    const runtime = tools.expectedRuntime(raw.contracts[contract.name], {
+      chainId: 80002n, registry: registry.address, address,
+    });
+    const inclusion = { blockHash: byteHash(index + 200), blockNumber: asHex(index + 60) };
+    used.push({
+      runtime, address, inclusion, transactionHash,
+      tx: {
+        ...inclusion, hash: transactionHash, from: proposal.deployer, to: null, value: '0x0',
+        type: '0x2', input, chainId: asHex(80002), nonce: asHex(contract.nonce), gas: asHex(500000),
+        maxFeePerGas: asHex(40000000000), maxPriorityFeePerGas: asHex(10000000000),
+      },
+      receipt: {
+        ...inclusion, transactionHash, from: proposal.deployer, to: null,
+        status: '0x1', contractAddress: address, gasUsed: asHex(180000), effectiveGasPrice: asHex(30000000000),
+      },
+    });
+  }
+  const deploymentQuery = (index, method, params) => {
+    const byHash = used.find(entry => entry.transactionHash === params[0]);
+    if (method === 'eth_getTransactionByHash') {
+      return override.feeCap ? { ...byHash.tx, maxFeePerGas: asHex(60000000000) } : byHash.tx;
+    }
+    if (method === 'eth_getTransactionReceipt') {
+      return override.receipt && index === 1 ? { ...byHash.receipt, gasUsed: asHex(180001) } : byHash.receipt;
+    }
+    if (method === 'eth_getBlockByNumber') {
+      const byBlock = used.find(entry => entry.inclusion.blockNumber === params[0]);
+      if (byBlock) {
+        return {
+          number: byBlock.inclusion.blockNumber, hash: byBlock.inclusion.blockHash,
+          transactions: override.notIncluded ? [] : [byBlock.transactionHash],
+        };
+      }
+    }
+    if (method === 'eth_getCode') {
+      assert.equal(params[1], tag);
+      return override.runtime ? '0x60' : used.find(entry => entry.address === params[0]).runtime;
+    }
+    if (method === 'eth_call') {
+      assert.equal(params[1], tag);
+      assert.equal(params[0].data, decodedBinding.encodeFunctionData('odpRegistry'));
+      return decodedBinding.encodeFunctionResult('odpRegistry',
+        [override.binding ? proposal.deployer : registry.address]);
+    }
+    return query(index, method, params);
+  };
+  const deploymentReaders = [0, 1].map(index => async (method, params) => deploymentQuery(index, method, params));
+  const verify = journal => verifyAmoyDeployment(source, result, journal ?? simulatedJournal, genesisHash, deploymentReaders);
+  const observedDeployment = await verify();
+  assert.equal(observedDeployment.deployments.length, 10);
+  assert.equal(observedDeployment.observedFeeWei, '54000000000000000');
+  for (const [change, message] of [
+    [{ receipt: true }, /receipts disagree/],
+    [{ feeCap: true }, /fee bounds/],
+    [{ notIncluded: true }, /absent from the common canonical block/],
+    [{ runtime: true }, /Runtime code mismatch/],
+    [{ binding: true }, /Satellite registry binding mismatch/],
+  ]) {
+    override = change;
+    await assert.rejects(verify(), message);
+  }
+  const conflicting = structuredClone(simulatedJournal);
+  conflicting.entries[1].transactionHash = conflicting.entries[0].transactionHash;
+  await assert.rejects(verify(conflicting), /Missing or conflicting transaction hash/);
 });
