@@ -19,3 +19,7 @@ The [Localnet archive test](../localnet/README.md) exercises pack and restore wi
 The [Localnet issuance preparation test](../localnet/README.md) checks deterministic CSV/JSON results and ABI8 encoding locally.
 
 The [Localnet startup test](../localnet/README.md) opens two isolated Hardhat sessions on loopback and checks that their genesis hashes and accounts differ and the chain stays at block zero. It also runs the ABI8 deployment planner and checks that deployment without an explicit authorization argument is refused.
+
+The standard suite tests the synthetic issuance checkpoint and replay logic with a transaction adapter
+fixture. The complete `--issue-demo` run sends transactions only in the isolated Localnet and has an
+explicit authorization argument.

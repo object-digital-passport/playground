@@ -2,6 +2,7 @@ import { readFile, writeFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { runDemoIssuance } from './issue-demo.mjs';
 import { checkGeneration, LOCALNET_CHAIN_ID } from './generation.mjs';
 import { openLocalnetReadClient } from './read-only-rpc.mjs';
 import pin from './specifications-lock.json' with { type: 'json' };
@@ -19,9 +20,9 @@ async function loadReleaseTools(source) {
     throw new Error('Unexpected canonical ABI8 bundle hash');
   }
   const require = createRequire(resolve(source, 'chain/package.json'));
-  const { BrowserProvider, getCreateAddress, keccak256, version } = require('ethers');
+  const { BrowserProvider, Contract, getCreateAddress, keccak256, version } = require('ethers');
   if (version !== '6.17.0') throw new Error('Install the pinned Specifications chain dependencies');
-  return { fromSource, release, roles, deploymentData, expectedRuntime, BrowserProvider, getCreateAddress, keccak256 };
+  return { fromSource, release, roles, deploymentData, expectedRuntime, BrowserProvider, Contract, getCreateAddress, keccak256 };
 }
 
 async function planContracts(tools, session, nonce) {
@@ -81,11 +82,12 @@ function buildCatalog(bundleGeneration, journal, session, plans) {
 }
 
 async function main() {
-  const [mode, source, directory, authorization, ...extra] = process.argv.slice(2);
+  const [mode, source, directory, authorization, action, ...extra] = process.argv.slice(2);
   if (!source || !directory || extra.length || (mode === '--plan' ? authorization !== undefined :
-    mode !== '--deploy' || authorization !== '--authorize-local-transactions')) {
+    mode !== '--deploy' || authorization !== '--authorize-local-transactions' ||
+    (action !== undefined && action !== '--issue-demo'))) {
     throw new Error('Usage: node localnet/deploy.mjs --plan SPECIFICATIONS NEW_SESSION_DIRECTORY\n' +
-      '       node localnet/deploy.mjs --deploy SPECIFICATIONS NEW_SESSION_DIRECTORY --authorize-local-transactions');
+      '       node localnet/deploy.mjs --deploy SPECIFICATIONS NEW_SESSION_DIRECTORY --authorize-local-transactions [--issue-demo]');
   }
   const local = await startLocalnet(source, directory);
   const { session } = local;
@@ -125,6 +127,13 @@ async function main() {
     const reader = await openLocalnetReadClient(source, session.rpc);
     await reader.checkDeployment(generation);
     await writeJSON(join(directory, 'catalog.json'), { format: 'odp-playground-catalog-1', generations: [generation] });
+    if (action === '--issue-demo') {
+      const result = await runDemoIssuance({
+        source, directory, session, generation, chain, Contract: tools.Contract,
+        abi: tools.release.contracts.ObjectDigitalPassport.abi,
+      });
+      console.log(`Verified ${result.issuedCount} demo passports; evidence: ${result.directory}`);
+    }
     keepOpen = true;
     console.log(`Verified ${generation.generationId} at ${session.rpc}; catalog: ${join(directory, 'catalog.json')}`);
     let stopping = false;

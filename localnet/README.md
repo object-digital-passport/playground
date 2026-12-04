@@ -149,3 +149,22 @@ both ABI8 mint events, the registry operation at that block and transaction incl
 The output conforms to the canonical bundle receipt schema on success. Keep it with the matching
 canonical passport and original evidence for the archive. This command covers direct registry calls
 by the saved issuer account and verifies inclusion through the selected Localnet RPC.
+
+## Run the synthetic issuance walkthrough
+
+Once deployment, profile registration and the two synthetic mints are authorized for Localnet, add
+`--issue-demo` to the deploy command:
+
+```sh
+node localnet/deploy.mjs --deploy specifications-reference local-data/localnet-demo-01 --authorize-local-transactions --issue-demo
+```
+
+The runner prepares the fixture batch, registers the second temporary account as issuer and checkpoints
+after the first mint. It saves an intermediate reconciliation report and resumes in the same Localnet
+process. When the registry already contains an intent, the runner uses its saved transaction hash.
+A known transaction with an unknown outcome stops the run for investigation.
+
+The session directory contains `synthetic-issuance/issuance-plan.json`, `issuance.ndjson`, the
+intermediate reconciliation report and one verified `.odpass` per unique row. Each archive contains the
+original report and the receipt verified against the selected Localnet. A process restart loses the
+in-memory chain; the verification reports supplement the local archive and deployment journal.
