@@ -15,6 +15,7 @@ export const SATELLITE_ROLES = Object.freeze([
 
 const address = /^0x[0-9a-f]{40}$/;
 const hash = /^0x[0-9a-f]{64}$/;
+export const isPassportId = value => typeof value === 'string' && /^ODP-[0-9]{4}-(0[1-9]|1[0-2])-[0-9]{9}$/.test(value);
 const nonzero = value => /[1-9a-f]/.test(value.slice(2));
 const validAddress = value => typeof value === 'string' && address.test(value) && nonzero(value);
 const validHash = value => typeof value === 'string' && hash.test(value) && nonzero(value);
@@ -59,14 +60,18 @@ export function checkGeneration(generation) {
 }
 
 export function resolveLocator(catalog, locator, access) {
+  if (!isPassportId(locator?.passportId)) throw new Error('A complete Localnet passport locator is required');
+  return resolveDeployment(catalog, locator, access);
+}
+
+export function resolveDeployment(catalog, locator, access) {
   if (access !== 'read' && access !== 'write') throw new Error('Explicit access mode required');
   if (catalog?.format !== 'odp-playground-catalog-1' || !Array.isArray(catalog.generations)) {
     throw new Error('Unknown experimental catalog format');
   }
   if (locator?.chainId !== LOCALNET_CHAIN_ID || typeof locator.generationId !== 'string' ||
-      !validAddress(locator.registry) || typeof locator.passportId !== 'string' ||
-      !/^ODP-[0-9]{4}-(0[1-9]|1[0-2])-[0-9]{9}$/.test(locator.passportId)) {
-    throw new Error('A complete Localnet passport locator is required');
+      !validAddress(locator.registry)) {
+    throw new Error('A complete Localnet deployment identity is required');
   }
   const candidates = catalog.generations.filter(generation => generation?.generationId === locator.generationId);
   if (candidates.length !== 1) throw new Error('Unknown or ambiguous generation');

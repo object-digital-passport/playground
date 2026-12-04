@@ -12,7 +12,10 @@ import pin from '../localnet/specifications-lock.json' with { type: 'json' };
 
 const exec = promisify(execFile);
 const source = process.env.ODP_SPECIFICATIONS;
-const verifier = fileURLToPath(new URL('../localnet/verify-locator.mjs', import.meta.url));
+const localFile = path => fileURLToPath(new URL(path, import.meta.url));
+const verifier = localFile('../localnet/verify-locator.mjs');
+const preparer = localFile('../localnet/prepare-issuance.mjs');
+const reconciler = localFile('../localnet/reconcile-issuance.mjs');
 const hex = (value, width) => '0x' + value.toString(16).padStart(width, '0');
 
 test('locator CLI checks the pinned ABI8 roster through read-only JSON-RPC', { timeout: 20000 }, async t => {
@@ -59,7 +62,12 @@ test('locator CLI checks the pinned ABI8 roster through read-only JSON-RPC', { t
   }));
 
   const iface = new Interface(release.contracts.ODPEditionUnits.abi);
+  const registryAbi = new Interface(release.contracts.ObjectDigitalPassport.abi);
   const methods = [];
+  const snapshotHash = hex(43, 64);
+  const operationStates = new Map();
+  const noOperation = [hex(0, 64), ''];
+  let snapshotChanged = false;
   let reset = false;
   let wrongBinding = false;
   const server = createServer(async (request, response) => {
@@ -74,17 +82,28 @@ test('locator CLI checks the pinned ABI8 roster through read-only JSON-RPC', { t
           result = '0x7a69';
           break;
         case 'eth_getBlockByNumber':
-          assert.ok(['0x0', '0xa'].includes(params[0]));
-          result = { hash: params[0] === '0x0' ? genesisHash : reset ? hex(42, 64) : deploymentBlockHash };
+          if (params[0] === 'latest' || params[0] === '0xc') {
+            result = { number: '0xc', hash: snapshotChanged && params[0] === '0xc' ? hex(44, 64) : snapshotHash };
+          } else {
+            assert.ok(['0x0', '0xa'].includes(params[0]));
+            result = { hash: params[0] === '0x0' ? genesisHash : reset ? hex(42, 64) : deploymentBlockHash };
+          }
           break;
         case 'eth_getCode':
           assert.equal(params[1], '0xa');
           result = contracts.find(contract => contract.address === params[0]).code;
           break;
         case 'eth_call':
-          assert.deepEqual(params, [{ to: params[0].to, data: iface.encodeFunctionData('odpRegistry') }, '0xa']);
-          assert.ok(contracts.slice(1).some(contract => contract.address === params[0].to));
-          result = iface.encodeFunctionResult('odpRegistry', [wrongBinding ? hex(255, 40) : registryAddress]);
+          if (params[0].to === registryAddress) {
+            assert.equal(params[1], '0xc');
+            const [issuer, operationId] = registryAbi.decodeFunctionData('getMintOperation', params[0].data);
+            assert.equal(issuer, hex(1, 40));
+            result = registryAbi.encodeFunctionResult('getMintOperation', operationStates.get(operationId) ?? noOperation);
+          } else {
+            assert.deepEqual(params, [{ to: params[0].to, data: iface.encodeFunctionData('odpRegistry') }, '0xa']);
+            assert.ok(contracts.slice(1).some(contract => contract.address === params[0].to));
+            result = iface.encodeFunctionResult('odpRegistry', [wrongBinding ? hex(255, 40) : registryAddress]);
+          }
           break;
         default:
           throw new Error('Unexpected RPC method: ' + method);
@@ -112,4 +131,37 @@ test('locator CLI checks the pinned ABI8 roster through read-only JSON-RPC', { t
   methods.length = 0;
   await assert.rejects(verify(), /Deployment block changed/);
   assert.deepEqual(methods, ['eth_chainId', 'eth_getBlockByNumber', 'eth_getBlockByNumber']);
+
+  reset = false;
+  wrongBinding = false;
+  const context = join(temporary, 'context.json');
+  const planPath = join(temporary, 'plan.json');
+  await writeFile(context, JSON.stringify({
+    generation, issuer: hex(1, 40), issuerType: 'C', preparedAt: '2026-12-04T18:00:00Z',
+  }));
+  const plan = JSON.parse((await exec(process.execPath, [preparer, source, context,
+    localFile('../fixtures/demo-batch.csv'), localFile('../fixtures/demo-report.txt')])).stdout);
+  await writeFile(planPath, JSON.stringify(plan));
+  const [first, second] = plan.items;
+  const reconcile = () => exec(process.execPath, [reconciler, source, catalog, planPath, endpoint], { timeout: 8000 });
+  const passportId = 'ODP-2026-12-000000001';
+  operationStates.set(first.operationId, [first.operationDigest, passportId]);
+  const view = JSON.parse((await reconcile()).stdout);
+  assert.equal(view.receiptVerification, 'not-performed');
+  assert.deepEqual(view.rows, [
+    { row: 1, operationId: first.operationId, observedDigest: first.operationDigest, passportId, status: 'commit-matches' },
+    { row: 2, operationId: second.operationId, passportId: null, status: 'no-commit-observed' },
+    { row: 3, duplicateOf: 1, status: 'duplicate-excluded' },
+  ]);
+
+  operationStates.set(second.operationId, [hex(98, 64), 'ODP-2026-12-000000002']);
+  assert.equal(JSON.parse((await reconcile()).stdout).rows[1].status, 'digest-conflict');
+  snapshotChanged = true;
+  await assert.rejects(reconcile(), /snapshot changed/);
+  snapshotChanged = false;
+  plan.items[0].operationDigest = hex(99, 64);
+  await writeFile(planPath, JSON.stringify(plan));
+  methods.length = 0;
+  await assert.rejects(reconcile(), /Saved intent does not match/);
+  assert.deepEqual(methods, []);
 });

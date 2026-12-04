@@ -72,3 +72,22 @@ the current operation state before any signing request.
 Run the preparation test with `ODP_SPECIFICATIONS="$PWD/specifications-reference" npm run test:localnet-issuance`.
 It compares CSV and JSON, encodes each planned call with the actual pinned ABI and exercises stale
 generations, repeats, changed metadata and tampered evidence.
+
+## Reconcile issuance after interruption
+
+Use the saved plan and the independently retained catalog with the original loopback endpoint.
+
+```sh
+node localnet/reconcile-issuance.mjs specifications-reference catalog.json issuance-plan.json http://127.0.0.1:8545
+```
+
+The command recomputes operation IDs and canonical mint digests before querying RPC. It verifies the
+pinned deployment and reads `getMintOperation(issuer, operationId)` for each planned mint at one
+recorded block. The block hash and deployment identity are checked again before returning the report.
+
+- `commit-matches` includes the assigned passport ID and matching registry digest. Verify the original
+  receipt separately before packing an issued archive.
+- `digest-conflict` includes the observed digest and passport ID for investigation.
+- `no-commit-observed` means the operation was absent at the reported block. Check pending or unknown
+  transaction outcomes before deciding whether to retry.
+- `duplicate-excluded` retains the original row reference and requires no contract call.
