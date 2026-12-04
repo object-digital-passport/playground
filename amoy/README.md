@@ -47,3 +47,22 @@ independence and a common confirmed block. Check the deployer's pending and conf
 balance and proposed fee caps against that network. The sample labels only identify the intended
 operators. A runtime send path must enforce the approved testnet budget at broadcast and check
 receipts, bindings and runtime hashes independently. The offline packet has no send path.
+
+## Read-only checks on the candidate network
+
+After separate approval to query the two Amoy providers, configure their HTTPS endpoint URLs
+in `ODP_AMOY_RPC_A` and `ODP_AMOY_RPC_B`. Provide a genesis hash obtained independently of those
+requests. The URLs stay outside the review packet and are omitted from the command output.
+
+```sh
+node amoy/readiness.mjs specifications-reference amoy-review.json "$AMOY_GENESIS_HASH" \
+  --authorize-read-only-amoy-rpc > amoy-readiness.json
+```
+
+The verifier reconstructs the review packet from the pinned ABI8 bundle, compares both network
+and genesis observations, and selects a common block at the requested confirmation depth. It
+checks the deployer's nonce, test balance and fee headroom, and predicted addresses for existing
+code or a nonzero nonce. It rechecks the block hash, genesis and deployer pending nonce before
+returning. Its report refers to observed state at specific points in time. Recheck that state
+before any later send, and assess operator independence separately. Use a fresh packet if the
+deployer, fee limits, release or intended generation changes.

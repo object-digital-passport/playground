@@ -33,8 +33,12 @@ export async function prepareAmoyReview(source, requestPath) {
   const file = await lstat(requestPath);
   if (!file.isFile() || file.size > 64 * 1024) throw new Error('Expected an Amoy request file of up to 64 KiB');
   const tools = await loadReleaseTools(source);
-  const { parseJSONBytes, canonicalHash } = await tools.fromSource('chain/tools/canonical.mjs');
-  const request = parseJSONBytes(await readFile(requestPath));
+  const { parseJSONBytes } = await tools.fromSource('chain/tools/canonical.mjs');
+  return buildAmoyReview(tools, parseJSONBytes(await readFile(requestPath)));
+}
+
+export async function buildAmoyReview(tools, request) {
+  const { canonicalHash } = await tools.fromSource('chain/tools/canonical.mjs');
   checkRequest(request);
   const deployer = tools.getAddress(request.deployer).toLowerCase();
   const { validateSpendPolicy } = await tools.fromSource('chain/deploy/scripts/spend-policy.mjs');
