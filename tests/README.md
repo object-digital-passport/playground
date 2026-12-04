@@ -15,3 +15,5 @@ The browser tests start a temporary loopback server and use fresh Chromium and W
 See the [Localnet instructions](../localnet/README.md) for the read-only ABI8 RPC fixture test.
 
 The [Localnet archive test](../localnet/README.md) exercises pack and restore with canonical fixture inputs and no chain or file host. It checks that a replaced payload, missing original and mismatched trusted manifest fail.
+
+The [Localnet issuance preparation test](../localnet/README.md) checks deterministic CSV/JSON results and ABI8 encoding locally.

@@ -45,3 +45,30 @@ The input directory contains the canonical `passport.json`, `generation.json`, `
 The restore command reads the ZIP into isolated temporary storage, checks the bundle and prints its locator, document hash and evidence states. The Localnet tool accepts the single-volume, uncompressed ZIP subset emitted by its pack command. It validates file names, entry counts, metadata and size limits before extracting. With the pinned manifest available locally, it requires no wallet, RPC or original storage host. Receipt contents and live chain history need independent chain evidence.
 
 Run the fixture test with `ODP_SPECIFICATIONS="$PWD/specifications-reference" npm run test:localnet-archive`. It removes the source directory before restoring from the archive.
+
+## Prepare unsigned issuance from the synthetic batch
+
+Provide a local context JSON containing `generation` (an active Playground Localnet catalog entry),
+`issuer` (the lowercase test account address), `issuerType` (`C` or `B`) and `preparedAt`
+(the UTC timestamp of the original preparation, to whole seconds ending in `Z`).
+
+```sh
+node localnet/prepare-issuance.mjs specifications-reference context.json fixtures/demo-batch.csv fixtures/demo-report.txt > issuance-plan.json
+```
+
+The mapper creates one digital passport document for each unique synthetic record. The mock report is the
+digital payload, and the lot, serial, expiry and imported claimant are included as attributed metadata in
+the off-chain document. Keep the exact report bytes and the generated canonical document bytes for
+archive creation. The output displays the actor, generation, public mint fields, commitment hashes and
+number of mint transactions. Profile registration, gas estimation and chain status are outside offline preparation.
+
+Reuse the saved context and issuance plan for retries. An operation ID is scoped to the generation,
+registry, issuer account and imported issuer/lot/serial. An exact repeated row is excluded; differing
+metadata for a repeated key within one import causes failure. The canonical ABI8 operation digest
+changes when the mint inputs change. A committed operation with a different digest requires explicit
+reconciliation. A submitter must verify the live generation, profile, quota and UTC month and check
+the current operation state before any signing request.
+
+Run the preparation test with `ODP_SPECIFICATIONS="$PWD/specifications-reference" npm run test:localnet-issuance`.
+It compares CSV and JSON, encodes each planned call with the actual pinned ABI and exercises stale
+generations, repeats, changed metadata and tampered evidence.

@@ -10,6 +10,7 @@
     "chain/tools/canonical.mjs": "6f6380a0eecba68b64f1f6011dd73703140ee2515fa4002a900ab323e3c7fdae",
     "chain/package-lock.json": "b06309d826437e0cc10cc5045cafa4fa88939013b5e8e86f64ad95958c57c847",
     "chain/tools/bundle.mjs": "6ef72f988c9ef7951d26a6ba235017a66c2a08a2033ab62c09d4acc59659d0d8",
+    "chain/tools/operations.mjs": "a787ae8b3a482178e6ae3b581c6e85d77145023fd8b444342bb796cc40e235de",
     "chain/tools/passport.mjs": "ffab4a6dbaab72ee774f5944b2e7d2936681377cb029395cc6e34f8157e9e112",
     "chain/tools/edition.mjs": "de3a962e4b7b66b4724257ff88f2b97f6f9b77518698da80cbaebff4ce188bf7",
     "chain/tools/edition-commitment.mjs": "8d7db726beac812e23a88f521bc25f5589c4cfc9bf1e448feda801d56b9b298f",

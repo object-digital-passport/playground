@@ -10,7 +10,8 @@
     "test:browser": "node --test tests/demo.browser.test.mjs",
     "start": "node web/serve.mjs",
     "test:localnet-rpc": "node --test tests/localnet-rpc.test.mjs",
-    "test:localnet-archive": "node --test tests/localnet-archive.test.mjs"
+    "test:localnet-archive": "node --test tests/localnet-archive.test.mjs",
+    "test:localnet-issuance": "node --test tests/localnet-issuance.test.mjs"
   },
   "devDependencies": {
     "playwright": "1.62.1"
