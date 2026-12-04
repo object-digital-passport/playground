@@ -38,5 +38,31 @@ POST JSON to `http://127.0.0.1:4180/v1/issuance/prepare` with `context` (the sam
 (`{ "name": "demo-report.txt", "base64": "..." }`, using the original file bytes).
 
 A successful request returns the same unsigned plan as the CLI and SDK. Save it as local JSON for
-[read-only reconciliation](../localnet/README.md). The sample is loopback-only and covers preparation.
+[read-only reconciliation](../localnet/README.md). The sample listens on loopback.
 Registration, authorization, submission and securing a shared service require their own integration.
+
+### Read and export saved row statuses
+
+Start the loopback service with a locally retained catalog and the endpoint of its isolated generation.
+
+```sh
+node integrations/serve.mjs specifications-reference 4180 catalog.json http://127.0.0.1:8545
+curl --json @issuance-plan.json http://127.0.0.1:4180/v1/issuance/status
+curl --json @issuance-plan.json http://127.0.0.1:4180/v1/issuance/export > issuance-status.json
+```
+
+These requests take the saved unsigned plan as the JSON body. Configure the RPC and catalog at
+startup. The status and download contain the same row outcomes and the block hash used for all
+operation reads. The service returns an error if the saved plan is inconsistent or the snapshot
+changes during the read. A missing operation at the reported block requires further investigation
+before retrying. The application retains its own plans, reports and transaction journal.
+
+The equivalent SDK call is:
+
+```js
+import { openIssuanceStatus } from './integrations/status.mjs';
+
+const status = await openIssuanceStatus('./specifications-reference', 'catalog.json', 'http://127.0.0.1:8545');
+const report = await status.reconcile(await status.readPlan('issuance-plan.json'));
+console.log(JSON.stringify(report, null, 2));
+```

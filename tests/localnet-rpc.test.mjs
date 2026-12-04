@@ -8,6 +8,8 @@ import { join, resolve } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { promisify } from 'node:util';
+import { serveIssuancePreparation } from '../integrations/serve.mjs';
+import { openIssuanceStatus } from '../integrations/status.mjs';
 import pin from '../localnet/specifications-lock.json' with { type: 'json' };
 
 const exec = promisify(execFile);
@@ -163,6 +165,28 @@ test('locator CLI checks the pinned ABI8 roster through read-only JSON-RPC', { t
   operationStates.set(first.operationId, [first.operationDigest, passportId]);
   const view = JSON.parse((await reconcile()).stdout);
   assert.equal(view.receiptVerification, 'not-performed');
+  const sdk = await openIssuanceStatus(source, catalog, endpoint);
+  assert.deepEqual(await sdk.reconcile(plan), view);
+  const service = await serveIssuancePreparation(source, { catalog, rpc: endpoint });
+  await new Promise((accept, reject) => {
+    service.once('error', reject);
+    service.listen(0, '127.0.0.1', accept);
+  });
+  t.after(() => new Promise(accept => service.close(accept)));
+  const statusRequest = (action, input = plan) =>
+    fetch(`http://127.0.0.1:${service.address().port}/v1/issuance/${action}`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(input),
+    });
+  const statusResponse = await statusRequest('status');
+  assert.equal(statusResponse.status, 200);
+  assert.deepEqual(await statusResponse.json(), view);
+  const exported = await statusRequest('export');
+  assert.equal(exported.status, 200);
+  assert.match(exported.headers.get('Content-Disposition'), /attachment/);
+  assert.deepEqual(await exported.json(), view);
+  methods.length = 0;
+  assert.equal((await statusRequest('status', { ...plan, chainId: '137' })).status, 422);
+  assert.deepEqual(methods, []);
   assert.deepEqual(view.rows, [
     { row: 1, operationId: first.operationId, observedDigest: first.operationDigest, passportId, status: 'commit-matches' },
     { row: 2, operationId: second.operationId, passportId: null, status: 'no-commit-observed' },
@@ -173,6 +197,9 @@ test('locator CLI checks the pinned ABI8 roster through read-only JSON-RPC', { t
   assert.equal(JSON.parse((await reconcile()).stdout).rows[1].status, 'digest-conflict');
   snapshotChanged = true;
   await assert.rejects(reconcile(), /snapshot changed/);
+  const changed = await statusRequest('status');
+  assert.equal(changed.status, 503);
+  assert.deepEqual(await changed.json(), { error: 'Could not establish a consistent Localnet snapshot' });
   snapshotChanged = false;
   const checkReceipt = () => exec(process.execPath, [receiptVerifier, source, catalog, planPath,
     '1', transactionHash, endpoint], { timeout: 8000 });

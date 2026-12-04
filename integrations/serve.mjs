@@ -2,6 +2,8 @@ import { createServer } from 'node:http';
 import { pathToFileURL } from 'node:url';
 import { MAX_BATCH_BYTES, MAX_CONTEXT_BYTES, MAX_REPORT_BYTES, openIssuancePlanner } from './issuance.mjs';
 
+import { InvalidIssuancePlan, openIssuanceStatus } from './status.mjs';
+
 const maxBodyBytes = 6 * MAX_BATCH_BYTES + MAX_CONTEXT_BYTES + 4 * Math.ceil(MAX_REPORT_BYTES / 3) + 1024;
 const base64 = /^[A-Za-z0-9+/]*={0,2}$/;
 
@@ -19,14 +21,18 @@ async function readBody(request) {
   return Buffer.concat(chunks, size);
 }
 
-export async function serveIssuancePreparation(source) {
+export async function serveIssuancePreparation(source, { catalog, rpc } = {}) {
+  if (Boolean(catalog) !== Boolean(rpc)) throw new Error('Configure both catalog and Localnet RPC for reconciliation');
   const planner = await openIssuancePlanner(source);
+  const status = catalog ? await openIssuanceStatus(source, catalog, rpc) : null;
   return createServer(async (request, response) => {
     const send = (status, result) => {
       response.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' })
         .end(JSON.stringify(result));
     };
-    if (request.url !== '/v1/issuance/prepare') {
+    const preparing = request.url === '/v1/issuance/prepare';
+    const exporting = request.url === '/v1/issuance/export';
+    if (!preparing && !(status && (exporting || request.url === '/v1/issuance/status'))) {
       send(404, { error: 'Unknown endpoint' });
       return;
     }
@@ -51,6 +57,17 @@ export async function serveIssuancePreparation(source) {
       send(400, { error: 'Invalid preparation request JSON' });
       return;
     }
+    if (!preparing) {
+      try {
+        const result = await status.reconcile(input);
+        if (exporting) response.setHeader('Content-Disposition', 'attachment; filename="issuance-status.json"');
+        send(200, result);
+      } catch (error) {
+        if (error instanceof InvalidIssuancePlan) send(422, { error: error.message });
+        else send(503, { error: 'Could not establish a consistent Localnet snapshot' });
+      }
+      return;
+    }
     const report = input?.report;
     if (!input?.context || typeof input.batch !== 'string' || typeof report?.base64 !== 'string' ||
         report.base64.length % 4 !== 0 || report.base64.length > 4 * Math.ceil(MAX_REPORT_BYTES / 3) ||
@@ -72,11 +89,11 @@ export async function serveIssuancePreparation(source) {
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   try {
-    const [source, portText = '4180'] = process.argv.slice(2);
+    const [source, portText = '4180', catalog, rpc] = process.argv.slice(2);
     if (!source || !/^\d{1,5}$/.test(portText) || Number(portText) > 65535) {
-      throw new Error('Usage: node integrations/serve.mjs SPECIFICATIONS [PORT]');
+      throw new Error('Usage: node integrations/serve.mjs SPECIFICATIONS [PORT [CATALOG.json LOOPBACK_RPC]]');
     }
-    const server = await serveIssuancePreparation(source);
+    const server = await serveIssuancePreparation(source, { catalog, rpc });
     server.listen(Number(portText), '127.0.0.1', () => {
       console.log(`ODP issuance preparation: http://127.0.0.1:${server.address().port}/v1/issuance/prepare`);
     });

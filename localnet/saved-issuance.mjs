@@ -45,12 +45,15 @@ function checkPlan(plan, generation, { canonicalHash, parseJSON, preparePassport
 }
 
 export async function loadSavedIssuance(client, catalogPath, planPath) {
-  const plan = await client.readJSON(planPath);
+  return validateSavedIssuance(client, await client.readJSON(catalogPath), await client.readJSON(planPath));
+}
+
+export async function validateSavedIssuance(client, catalog, plan) {
   if (plan?.format !== 'odp-playground-localnet-issuance-plan-1' ||
       plan.origin !== 'synthetic-playground' || plan.chainId !== LOCALNET_CHAIN_ID) {
     throw new Error('Expected a saved synthetic Localnet issuance plan');
   }
-  const generation = resolveDeployment(await client.readJSON(catalogPath), plan, 'read');
+  const generation = resolveDeployment(catalog, plan, 'read');
   const { canonicalHash, parseJSON } = await client.fromSource('chain/tools/canonical.mjs');
   const { preparePassport } = await client.fromSource('chain/tools/passport.mjs');
   const { mintDigest } = await client.fromSource('chain/tools/operations.mjs');
