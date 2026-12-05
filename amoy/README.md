@@ -83,3 +83,28 @@ receipt and charged fee. The command checks the exact creation data, sender, non
 runtime hashes at the common block and all nine satellite bindings. Fee checks compare both the
 transaction caps and the observed fees with the reviewed bounds. The resulting file is a read-only
 observation for review. Check operator independence separately and retain the journal for reconciliation.
+
+## Hand off the exact deployment intent to a signer
+
+```sh
+node amoy/signer-handoff.mjs unsigned specifications-reference amoy-review.json > unsigned.json
+node amoy/signer-handoff.mjs check-signed specifications-reference amoy-review.json signed.json > amoy-journal.json
+```
+
+The first command reconstructs each typed transaction from the reviewed packet and pinned
+ABI8 bundle. It emits the unsigned bytes and hash, nonce, intended signer and expected
+deployment address. It uses the exact reviewed caps. Rebuild and review the packet if
+a signer needs changed fees, gas limits or any other transaction field. The second command
+takes an array of ten signed raw transactions in the reviewed contract order and checks the
+recovered signer and signed fields. Its journal omits the raw signed transactions and marks
+the hashes as unobserved. Keep the signed inputs private until separately authorized broadcast.
+
+For a synthetic rehearsal with a temporary local key, an in-process chain and no public RPC:
+
+```sh
+node amoy/rehearse-signer.mjs specifications-reference --authorize-local-transactions
+```
+
+The rehearsal rejects changed chain and fee fields, deploys all ten contracts, and checks
+receipts, code hashes and on-chain bindings. Its two readers share one simulated node.
+Independent Amoy operators and external wallet compatibility still require live checks.

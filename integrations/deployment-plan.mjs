@@ -15,9 +15,9 @@ export async function loadReleaseTools(source) {
     throw new Error('Unexpected canonical ABI8 bundle hash');
   }
   const require = createRequire(resolve(source, 'chain/package.json'));
-  const { BrowserProvider, Contract, Interface, getAddress, getCreateAddress, keccak256, version } = require('ethers');
+  const { BrowserProvider, Contract, Interface, Transaction, getAddress, getCreateAddress, keccak256, version } = require('ethers');
   if (version !== '6.17.0') throw new Error('Install the pinned Specifications chain dependencies');
-  return { fromSource, release, roles, deploymentData, expectedRuntime, BrowserProvider, Contract, Interface, getAddress, getCreateAddress, keccak256 };
+  return { fromSource, release, roles, deploymentData, expectedRuntime, BrowserProvider, Contract, Interface, Transaction, getAddress, getCreateAddress, keccak256 };
 }
 
 export async function planContracts(tools, { deployer, chainId, nonce }) {
