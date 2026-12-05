@@ -80,7 +80,10 @@ curl --json @issuance-plan.json http://127.0.0.1:4180/v1/issuance/preview
 
 In the SDK use `status.reconcile(plan, { preview: true })`. The preview includes the
 issuer, target, exact public mint arguments, and any gas and base fee component
-available for each unresolved row at the observed block. Committed rows are
+available for each unresolved row at the observed block. The unsigned transaction
+for an unresolved row includes the chain, from/to addresses, zero value and exact
+ABI calldata. It omits nonce and fees so an authorized external signer can select
+them against current chain state. Committed rows are
 skipped and duplicate rows stay excluded. An unavailable estimate is reported
 without treating it as zero. Estimates simulate each row independently at one
 snapshot. The base fee component excludes priority fees and does not cap the

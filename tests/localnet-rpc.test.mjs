@@ -202,6 +202,13 @@ test('locator CLI checks the pinned ABI8 roster through read-only JSON-RPC', { t
   assert.deepEqual(await statusResponse.json(), view);
   const preview = await sdk.reconcile(plan, { preview: true });
   assert.equal(preview.rows[0].gasEstimate, null);
+  assert.equal(preview.rows[0].unsignedTransaction, null);
+  assert.deepEqual(preview.rows[1].unsignedTransaction, {
+    chainId: '31337', from: plan.issuer, to: registryAddress, value: '0x0',
+    data: registryAbi.encodeFunctionData('mintDigital', [second.mint, second.operationId]),
+  });
+  assert.equal(preview.rows[1].estimateStatus, 'estimated');
+  assert.equal(preview.rows[2].unsignedTransaction, undefined);
   assert.equal(preview.rows[1].gasEstimate, '4096');
   assert.equal(preview.rows[1].baseFeeComponentWei, '40960');
   assert.deepEqual(preview.rows[1].publicMint, second.mint);

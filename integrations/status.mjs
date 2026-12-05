@@ -36,13 +36,19 @@ async function readIssuanceStatus(client, plan, generation, preview) {
     const row = { row: item.row, operationId: item.operationId, ...outcome(item, observed) };
     if (preview) {
       row.publicMint = item.mint;
+      row.unsignedTransaction = null;
       row.gasEstimate = null;
       row.baseFeeComponentWei = null;
       if (row.status === 'no-commit-observed') {
+        row.unsignedTransaction = {
+          chainId: generation.chainId, from: plan.issuer, to: plan.registry, value: '0x0',
+          data: client.encodeDigitalMint(item.mint, item.operationId),
+        };
         try {
           const gas = await client.estimateDigitalMint(plan.issuer, plan.registry, item.mint, item.operationId, number);
           row.gasEstimate = String(gas);
           if (baseFee !== null) row.baseFeeComponentWei = String(gas * baseFee);
+          row.estimateStatus = 'estimated';
         } catch {
           row.estimateStatus = 'unavailable';
         }

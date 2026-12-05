@@ -148,7 +148,18 @@ export async function runDemoIssuance({ source, directory, session, generation, 
       throw new Error('Expected a live gas estimate only for the uncommitted synthetic row');
     }
     await writeText(join(output, 'interrupted-preview.json'), preview.stdout);
-    await issuePreparedRows(plan, contract, adapter);
+    await issuePreparedRows(plan, {
+      ...contract,
+      sendMint: item => {
+        const request = previewRows.find(row => row.operationId === item.operationId)?.unsignedTransaction;
+        const expected = { chainId: plan.chainId, from: issuer, to: plan.registry, value: '0x0',
+          data: reader.encodeDigitalMint(item.mint, item.operationId) };
+        if (!request || canonicalize(request) !== canonicalize(expected)) {
+          throw new Error('Unsigned transaction differs from the reviewed Localnet mint');
+        }
+        return signer.sendTransaction(request);
+      },
+    }, adapter);
     const [passportIds, total] = await registry.getPassportsByCreatorPaged(issuer, 0, plan.transactionCount + 1);
     const expectedIds = new Set([...verified.values()].map(receipt => receipt.passportId));
     if (total !== BigInt(plan.transactionCount) || expectedIds.size !== plan.transactionCount ||
