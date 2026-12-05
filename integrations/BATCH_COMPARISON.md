@@ -42,3 +42,34 @@ last unit, excluding serialization, the row and signatures.
 Gas per transaction and per unit, throughput, quota behavior, interruption costs, indexing and the
 effect of storage providers require measured runs. Preserve the exact release, chain, block and
 fixture inputs when recording those results.
+
+## Measure the three paths on Localnet
+
+The following command deploys ABI8 into a fresh isolated Hardhat session and submits synthetic
+transactions using temporary accounts. Use a new output directory.
+
+```sh
+node localnet/deploy.mjs --deploy specifications-reference local-data/batch-benchmark \
+  --authorize-local-transactions --benchmark
+```
+
+This run uses one B profile. For each size it mints individual digital passports, mints and opens
+one limited edition, activates every unit with its locally generated key, and attests the digest of
+a manifest committing to the same synthetic rows. It records receipt gas for each transaction and
+elapsed time per group. Timing includes client work inside the measured group (including unit
+signatures for activation), JSON-RPC processing and immediate Hardhat mining. It excludes fixture
+preparation, deployment and profile registration. The latter is reported separately. Timings describe
+sequential execution on this workstation and are unsuitable for estimating Polygon throughput.
+
+Results from the 5 December 2026 Localnet run:
+
+| Units | Individual mint gas | Edition mint + open gas | Activation gas | Lot attestation gas |
+| ---: | ---: | ---: | ---: | ---: |
+| 1 | 646,413 | 822,122 | 77,498 | 125,435 |
+| 100 | 59,511,072 | 822,122 | 8,698,034 | 125,435 |
+| 1,000 | 595,109,844 | 822,122 | 91,046,452 | 125,435 |
+
+At 1,000 rows this is about 595,110 gas per individual passport and 91,869 gas per
+activated unit including the edition's fixed cost. The local client completed the individual
+group in 9.4 s and the edition mint/open and activation groups in 10.9 s combined.
+Quota exhaustion and interruption costs were outside this benchmark.
