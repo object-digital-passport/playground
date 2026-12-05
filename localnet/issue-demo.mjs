@@ -50,7 +50,7 @@ async function writeText(path, value) {
   await writeFile(path, value, { flag: 'wx' });
 }
 
-async function makeArchive({ source, output, item, receipt, canonicalize, bundleGenerationPath, bundleGeneration, catalog, rpc }) {
+export async function archiveDemoPassport({ source, output, item, receipt, canonicalize, bundleGenerationPath, bundleGeneration, catalog, rpc }) {
   const directory = join(output, `row-${item.row}`);
   await mkdir(directory);
   await mkdir(join(directory, 'files'));
@@ -153,7 +153,7 @@ export async function runDemoIssuance({ source, directory, session, generation, 
     for (const item of plan.items.filter(item => item.status === 'prepared')) {
       const receipt = verified.get(item.operationId);
       if (!receipt) throw new Error(`Missing verified receipt for row ${item.row}`);
-      await makeArchive({
+      await archiveDemoPassport({
         source, output, item, receipt, canonicalize, bundleGenerationPath, bundleGeneration, catalog, rpc: session.rpc,
       });
     }

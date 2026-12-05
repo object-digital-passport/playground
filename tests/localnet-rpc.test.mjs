@@ -1,3 +1,4 @@
+import { archiveDemoPassport } from '../localnet/issue-demo.mjs';
 import assert from 'node:assert/strict';
 import { execFile } from 'node:child_process';
 import { copyFile, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
@@ -289,6 +290,12 @@ test('locator CLI checks the pinned ABI8 roster through read-only JSON-RPC', { t
   assert.equal(readback.chainEvidence, 'receipt-and-passport-match');
   assert.equal(readback.issuerIdentity, 'unverified');
   assert.equal(readback.receivedFromRegistry.revoked, false);
+  await archiveDemoPassport({
+    source, output: temporary, item: first, receipt: output, canonicalize,
+    bundleGenerationPath: trust, bundleGeneration, catalog, rpc: endpoint,
+  });
+  const exportedPassport = JSON.parse(await readFile(join(temporary, 'row-1.verification.json'), 'utf8'));
+  assert.deepEqual(exportedPassport, readback);
   changedMedia = true;
   await assert.rejects(readPassport(), /Hash mismatch: dataHash/);
   changedMedia = false;
