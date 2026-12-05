@@ -34,7 +34,7 @@ try {
   assert.equal(chainId, '0x13882');
   const packet = await buildAmoyReview(tools, {
     chainId: '80002', generationId: 'amoy-local-signer-fixture', deployer: signer.address,
-    rpcOperators: ['Local reader A', 'Local reader B'], confirmations: 1,
+    rpcOperators: ['Local reader A', 'Local reader B'], confirmations: 2,
     budget: {
       gasLimits: Object.fromEntries(Object.keys(tools.roles).map(name => [name, '8000000'])),
       maxFeePerGas: '50000000000', maxPriorityFeePerGas: '1000000000', maxTotalFeeWei: '4000000000000000000',
@@ -61,6 +61,10 @@ try {
   }
   const readers = Array.from({ length: 2 }, () => (method, params) =>
     network.provider.request({ method, params }));
+  const mineConfirmation = () => network.provider.request({ method: 'evm_mine', params: [] });
+  await assert.rejects(verifyAmoyDeployment(source, packet, journal, genesis.hash, readers),
+    /Deployment lacks requested confirmations/);
+  await mineConfirmation();
   const result = await verifyAmoyDeployment(source, packet, journal, genesis.hash, readers);
   const schema = JSON.parse(await readFile(resolve(source, 'schema/bundle-0.7/generation.schema.json'), 'utf8'));
   const Ajv = require('ajv/dist/2020.js').default;
@@ -92,6 +96,7 @@ try {
   assert.equal((await (await registry.mintDigital(mint, operationId)).wait(1, 120000)).status, 1);
   const { passportId } = await registry.getMintOperation(signer.address, operationId);
   const locator = { chainId: candidate.chainId, generationId: candidate.generationId, registry: candidate.registry, passportId };
+  await mineConfirmation();
   const passport = await verifyAmoyPassport(source, locator, result, document, genesis.hash, readers);
   assert.equal(passport.integrity, true);
   assert.equal(passport.issuer, signer.address.toLowerCase());
@@ -111,12 +116,16 @@ try {
 
   const revocation = await (await registry.revokePassport(passportId, canonicalHash('synthetic recall'))).wait(1, 120000);
   assert.equal(revocation.status, 1);
+  const beforeConfirmation = await verifyAmoyPassport(source, locator, result, document, genesis.hash, readers);
+  assert.equal(beforeConfirmation.revoked, false);
+  assert.equal(BigInt(beforeConfirmation.snapshot.number), BigInt(revocation.blockNumber) - 1n);
+  await mineConfirmation();
   const revokedPassport = await verifyAmoyPassport(source, locator, result, document, genesis.hash, readers);
   assert.equal(revokedPassport.revoked, true);
   assert.equal(revokedPassport.integrity, true);
   assert.equal(revokedPassport.registeredOnChainAt, passport.registeredOnChainAt);
   assert.ok(BigInt(revokedPassport.snapshot.number) > BigInt(passport.snapshot.number));
-  console.log(JSON.stringify({ environment: 'isolated-hardhat', readerTopology: 'two-adapters-one-local-node', ...result, passport, revokedPassport }, null, 2));
+  console.log(JSON.stringify({ environment: 'isolated-hardhat', readerTopology: 'two-adapters-one-local-node', ...result, passport, beforeConfirmation, revokedPassport }, null, 2));
 } finally {
   provider.destroy();
   await network.close();
