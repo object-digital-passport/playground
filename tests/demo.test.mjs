@@ -15,11 +15,9 @@ test('both formats give the same job and preserve leading zeroes and duplicate p
 });
 
 test('duplicate scope includes the issuer and lot', async () => {
-  const input = JSON.parse(source);
-  input.rows[1] = { ...input.rows[0], issuer: 'second-issuer' };
-  input.rows[2] = { ...input.rows[0], lot: 'another-lot' };
-  const batch = await prepareBatch(JSON.stringify(input), 'json');
-  assert.deepEqual(batch.items.map(item => item.duplicateOf), [null, null, null]);
+  const fixture = await readFile(new URL('../scenarios/brands/issuer-namespaces.json', import.meta.url), 'utf8');
+  const batch = await prepareBatch(fixture, 'json');
+  assert.deepEqual(batch.items.map(item => item.duplicateOf), [null, null, null, 1]);
 });
 
 test('parsing handles CSV quoting and refuses lossy or incompatible input', () => {

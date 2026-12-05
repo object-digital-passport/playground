@@ -1,6 +1,6 @@
 # Partner scenarios
 
-All scenarios are proposed pilot scripts, not implemented capabilities.
+Each scenario gives its pilot status and acceptance steps. The brands example and pharmaceutical batch can be loaded into the wallet-free demo. All sample data is synthetic.
 
 - [Art](art/README.md) — Creator declarations, documentation, independent assessment.
 - [Education](education/README.md) — Document student work; university-paid gas.
