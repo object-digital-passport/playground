@@ -72,6 +72,7 @@ test('locator CLI checks the pinned ABI8 roster through read-only JSON-RPC', { t
   const operationStates = new Map();
   const noOperation = [hex(0, 64), ''];
   let snapshotChanged = false;
+  let estimateReply = '0x1000';
   const transactionHash = hex(80, 64);
   let transaction;
   let receipt;
@@ -119,7 +120,7 @@ test('locator CLI checks the pinned ABI8 roster through read-only JSON-RPC', { t
           assert.equal(params[0].to, registryAddress);
           assert.equal(params[1], '0xc');
           assert.equal(registryAbi.parseTransaction({ data: params[0].data }).name, 'mintDigital');
-          result = '0x1000';
+          result = estimateReply;
           break;
         case 'eth_call':
           if (params[0].to === registryAddress) {
@@ -213,6 +214,18 @@ test('locator CLI checks the pinned ABI8 roster through read-only JSON-RPC', { t
   assert.equal(preview.rows[1].baseFeeComponentWei, '40960');
   assert.deepEqual(preview.rows[1].publicMint, second.mint);
   assert.deepEqual(await (await statusRequest('preview')).json(), preview);
+  estimateReply = '0x0';
+  const unavailable = await sdk.reconcile(plan, { preview: true });
+  assert.equal(unavailable.rows[1].estimateStatus, 'unavailable');
+  assert.equal(unavailable.rows[1].gasEstimate, null);
+  assert.equal(unavailable.rows[1].baseFeeComponentWei, null);
+  assert.deepEqual(unavailable.rows[1].unsignedTransaction, preview.rows[1].unsignedTransaction);
+  estimateReply = '0x1000';
+  snapshotChanged = true;
+  const rejectedSnapshot = await statusRequest('preview');
+  assert.equal(rejectedSnapshot.status, 503);
+  assert.deepEqual(await rejectedSnapshot.json(), { error: 'Could not establish a consistent Localnet snapshot' });
+  snapshotChanged = false;
   const exported = await statusRequest('export');
   assert.equal(exported.status, 200);
   assert.match(exported.headers.get('Content-Disposition'), /attachment/);
