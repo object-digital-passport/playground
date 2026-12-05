@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       authorize_local_transactions:
-        description: Run the isolated Hardhat deployment, profile registration and two fixture mints
+        description: Run isolated Hardhat transaction rehearsals on chains 31337 and 80002
         type: boolean
         default: false
 
@@ -49,3 +49,6 @@ jobs:
           mkdir -p local-data
           node localnet/deploy.mjs --deploy "$ODP_SPECIFICATIONS" local-data/ci-localnet \
             --authorize-local-transactions --replay-demo
+      - name: Rehearse signed deployment and passport confirmation on isolated chain 80002
+        if: github.event_name == 'workflow_dispatch' && inputs.authorize_local_transactions == true
+        run: node amoy/rehearse-signer.mjs "$ODP_SPECIFICATIONS" --authorize-local-transactions
