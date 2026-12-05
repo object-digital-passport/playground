@@ -89,3 +89,15 @@ summary { cursor: pointer; }
 code { overflow-wrap: anywhere; }
 .receipt { margin-top: 1rem; }
 .receipt p { color: var(--muted); font-size: .875rem; }
+
+.partner-receipt { margin-top: 1rem; }
+.partner-receipt select, .partner-receipt input {
+  width: 100%;
+  border: 1px solid var(--line);
+  border-radius: .35rem;
+  padding: .5rem;
+  color: inherit;
+  font: inherit;
+  background: white;
+}
+#receipt-status { margin-top: .65rem; overflow-wrap: anywhere; }

@@ -42,6 +42,25 @@
       </div>
       <div class="receipt"><p>Gas is estimated independently for each row at the displayed block.</p></div>
     </section>
+    <section id="receipt-panel" class="panel partner-receipt" aria-labelledby="receipt-heading" hidden>
+      <h2 id="receipt-heading">Verify mint receipt</h2>
+      <form id="receipt-form">
+        <div class="inputs">
+          <div>
+            <label for="receipt-row">Issuance row</label>
+            <select id="receipt-row"></select>
+          </div>
+          <div>
+            <label for="transaction-hash">Transaction hash</label>
+            <input id="transaction-hash" type="text" required pattern="0x[0-9a-fA-F]{64}"
+                   maxlength="66" spellcheck="false" autocapitalize="off">
+          </div>
+        </div>
+        <button type="submit" id="verify-receipt">Verify receipt</button>
+        <button type="button" id="export-receipt" hidden>Export receipt JSON</button>
+        <p id="receipt-status" role="status" aria-live="polite"></p>
+      </form>
+    </section>
   </main>
 </body>
 </html>

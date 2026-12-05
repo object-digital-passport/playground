@@ -110,3 +110,8 @@ Start the same loopback HTTP example with its catalog and RPC configured, then o
 status, the observed block, estimated gas, and expandable public mint fields.
 Export the preview JSON to retain the snapshot and the unsigned request for each
 unresolved row.
+
+To verify a transaction returned by a signer, select its prepared row in **Verify mint
+receipt**, paste the transaction hash and submit. Export the receipt JSON after the
+server verifies it against the saved plan. Changing the row or hash clears the
+previous receipt result.
