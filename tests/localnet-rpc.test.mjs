@@ -250,6 +250,10 @@ test('locator CLI checks the pinned ABI8 roster through read-only JSON-RPC', { t
   const checkReceipt = () => exec(process.execPath, [receiptVerifier, source, catalog, planPath,
     '1', transactionHash, endpoint], { timeout: 8000 });
   await assert.rejects(checkReceipt(), /Transaction or receipt unavailable/);
+  const requestReceipt = (row, hash = transactionHash) => statusRequest('receipt', { plan, row, transactionHash: hash });
+  assert.equal((await requestReceipt(1)).status, 503);
+  assert.equal((await requestReceipt(3)).status, 422);
+  assert.equal((await requestReceipt(1, 'invalid')).status, 422);
   const inclusion = { blockHash: snapshotHash, blockNumber: '0xc' };
   const actor = { from: plan.issuer, to: registryAddress };
   transaction = {
@@ -267,6 +271,9 @@ test('locator CLI checks the pinned ABI8 roster through read-only JSON-RPC', { t
     first.mint.anchorTypesMask, 1796407200, first.operationId]);
   receipt = { ...inclusion, ...actor, transactionHash, status: '0x1', logs: [commit, minted] };
   const output = JSON.parse((await checkReceipt()).stdout);
+  assert.deepEqual(await sdk.verifyReceipt({ plan, row: 1, transactionHash }), output);
+  assert.deepEqual(await (await requestReceipt(1)).json(), output);
+  assert.equal((await requestReceipt(2)).status, 503);
   const Ajv = require('ajv/dist/2020.js').default;
   const schema = JSON.parse(await readFile(resolve(source, 'schema/bundle-0.7/receipt.schema.json'), 'utf8'));
   const validate = new Ajv().compile(schema);

@@ -32,8 +32,9 @@ export async function serveIssuancePreparation(source, { catalog, rpc } = {}) {
     };
     const preparing = request.url === '/v1/issuance/prepare';
     const preview = request.url === '/v1/issuance/preview';
+    const receipt = request.url === '/v1/issuance/receipt';
     const exporting = request.url === '/v1/issuance/export';
-    if (!preparing && !(status && (preview || exporting || request.url === '/v1/issuance/status'))) {
+    if (!preparing && !(status && (receipt || preview || exporting || request.url === '/v1/issuance/status'))) {
       send(404, { error: 'Unknown endpoint' });
       return;
     }
@@ -60,11 +61,12 @@ export async function serveIssuancePreparation(source, { catalog, rpc } = {}) {
     }
     if (!preparing) {
       try {
-        const result = await status.reconcile(input, { preview });
+        const result = receipt ? await status.verifyReceipt(input) : await status.reconcile(input, { preview });
         if (exporting) response.setHeader('Content-Disposition', 'attachment; filename="issuance-status.json"');
         send(200, result);
       } catch (error) {
         if (error instanceof InvalidIssuancePlan) send(422, { error: error.message });
+        else if (receipt) send(503, { error: 'Could not verify the mint receipt on Localnet' });
         else send(503, { error: 'Could not establish a consistent Localnet snapshot' });
       }
       return;

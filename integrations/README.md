@@ -88,3 +88,17 @@ skipped and duplicate rows stay excluded. An unavailable estimate is reported
 without treating it as zero. Estimates simulate each row independently at one
 snapshot. The base fee component excludes priority fees and does not cap the
 fee at later execution. No transaction is sent by the preview.
+
+### Verify a receipt returned by a signer
+
+With the Localnet catalog and RPC configured, POST to `/v1/issuance/receipt` with
+`plan` (the saved unsigned plan object), `row` (its one-based integer row number)
+and `transactionHash` (the hash returned by the signer). The SDK exposes the same
+request as `status.verifyReceipt({ plan, row, transactionHash })`.
+
+The response is the ABI8-compatible receipt returned by the
+`localnet/verify-mint-receipt.mjs` CLI. Verification checks the original sender,
+target, calldata, successful receipt, operation digest and canonical inclusion.
+A duplicate row or malformed request returns 422. An unavailable or unverified
+transaction returns 503. Keep the transaction hash for reconciliation when
+verification is incomplete.

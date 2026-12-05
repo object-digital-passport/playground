@@ -1,6 +1,7 @@
 import { isPassportId } from '../localnet/generation.mjs';
 import { openLocalnetReadClient } from '../localnet/read-only-rpc.mjs';
 import { validateSavedIssuance } from '../localnet/saved-issuance.mjs';
+import { observeMintReceipt } from '../localnet/verify-mint-receipt.mjs';
 
 export class InvalidIssuancePlan extends Error {}
 
@@ -76,16 +77,30 @@ async function readIssuanceStatus(client, plan, generation, preview) {
 export async function openIssuanceStatus(source, catalogPath, rpcUrl) {
   const client = await openLocalnetReadClient(source, rpcUrl);
   const catalog = await client.readJSON(catalogPath);
+  async function validate(input) {
+    try {
+      return await validateSavedIssuance(client, catalog, input);
+    } catch (error) {
+      throw new InvalidIssuancePlan(error.message, { cause: error });
+    }
+  }
+
   return {
     readPlan: client.readJSON,
     async reconcile(input, { preview = false } = {}) {
-      let saved;
-      try {
-        saved = await validateSavedIssuance(client, catalog, input);
-      } catch (error) {
-        throw new InvalidIssuancePlan(error.message, { cause: error });
+      const { plan, generation } = await validate(input);
+      return readIssuanceStatus(client, plan, generation, preview);
+    },
+    async verifyReceipt(input) {
+      const { plan: savedPlan, row, transactionHash } = input ?? {};
+      if (!Number.isSafeInteger(row) || row < 1 || typeof transactionHash !== 'string' || !hash.test(transactionHash)) {
+        throw new InvalidIssuancePlan('Expected a positive saved row number and a transaction hash');
       }
-      return readIssuanceStatus(client, saved.plan, saved.generation, preview);
+      const { plan, generation } = await validate(savedPlan);
+      const item = plan.items[row - 1];
+      if (item?.status !== 'prepared') throw new InvalidIssuancePlan('Choose a prepared issuance row');
+      await client.checkDeployment(generation);
+      return observeMintReceipt(client, generation, plan, item, transactionHash);
     },
   };
 }
