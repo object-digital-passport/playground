@@ -1,3 +1,4 @@
+import { checkLocalnetQuota } from './check-quota.mjs';
 import { runBatchBenchmark } from './benchmark.mjs';
 import { writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
@@ -51,9 +52,9 @@ async function main() {
   const [mode, source, directory, authorization, action, ...extra] = process.argv.slice(2);
   if (!source || !directory || extra.length || (mode === '--plan' ? authorization !== undefined :
     mode !== '--deploy' || authorization !== '--authorize-local-transactions' ||
-    (action !== undefined && !['--issue-demo', '--replay-demo', '--benchmark'].includes(action)))) {
+    (action !== undefined && !['--issue-demo', '--replay-demo', '--benchmark', '--check-quota'].includes(action)))) {
     throw new Error('Usage: node localnet/deploy.mjs --plan SPECIFICATIONS NEW_SESSION_DIRECTORY\n' +
-      '       node localnet/deploy.mjs --deploy SPECIFICATIONS NEW_SESSION_DIRECTORY --authorize-local-transactions [--issue-demo|--replay-demo|--benchmark]');
+      '       node localnet/deploy.mjs --deploy SPECIFICATIONS NEW_SESSION_DIRECTORY --authorize-local-transactions [--issue-demo|--replay-demo|--benchmark|--check-quota]');
   }
   const local = await startLocalnet(source, directory);
   const { session } = local;
@@ -93,6 +94,10 @@ async function main() {
     const reader = await openLocalnetReadClient(source, session.rpc);
     await reader.checkDeployment(generation);
     await writeJSON(join(directory, 'catalog.json'), { format: 'odp-playground-catalog-1', generations: [generation] });
+    if (action === '--check-quota') {
+      await checkLocalnetQuota({ source, directory, session, generation, chain, tools });
+      return;
+    }
     if (action === '--benchmark') {
       await runBatchBenchmark({ source, directory, session, generation, chain, tools });
       return;

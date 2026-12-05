@@ -73,3 +73,18 @@ At 1,000 rows this is about 595,110 gas per individual passport and 91,869 gas p
 activated unit including the edition's fixed cost. The local client completed the individual
 group in 9.4 s and the edition mint/open and activation groups in 10.9 s combined.
 Quota exhaustion and interruption costs were outside this benchmark.
+
+### Profile C quota and partial failure
+
+```sh
+node localnet/deploy.mjs --deploy specifications-reference local-data/quota-check \
+  --authorize-local-transactions --check-quota
+```
+
+The check confirms 999 individual mints, rejects the malformed 1,000th row at preflight and
+checks that the first 999 are still visible. It then submits the corrected row with the
+same operation ID. At 1,000 confirmed mints it checks that a fresh operation is refused
+with `EC(1)` and an exact replay returns `AlreadyCommitted`. The report preserves the
+successful transaction hashes and records the rejected preflights separately. These rejections
+are EVM calls without broadcast, so the report assigns them no paid gas. This exercises
+the C quota within one quota bucket. It leaves the larger B quota and a bucket rollover open.
