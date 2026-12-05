@@ -138,6 +138,7 @@ export async function verifyAmoyDeployment(source, packet, journal, expectedGene
     rpcOperators: proposal.rpcOperators,
     operatorIndependence: 'requires-separate-review',
     genesisHash: expectedGenesis,
+    confirmations: proposal.confirmations,
     commonBlock: { number: String(snapshot), hash: snapshotA.hash },
     observedFeeWei: String(observedFeeWei),
     deployments,

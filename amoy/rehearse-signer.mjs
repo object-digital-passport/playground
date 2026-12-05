@@ -7,6 +7,7 @@ import { loadReleaseTools } from '../integrations/deployment-plan.mjs';
 import { buildAmoyReview } from './prepare.mjs';
 import { checkSignedDeployments, unsignedDeployments } from './signer-handoff.mjs';
 import { verifyAmoyDeployment } from './verify-deployment.mjs';
+import { verifyAmoyPassport } from './verify-passport.mjs';
 
 const [source, authorize] = process.argv.slice(2);
 if (!source || authorize !== '--authorize-local-transactions') {
@@ -69,7 +70,40 @@ try {
   assert.equal(candidate.registry, result.deployments[0].address);
   assert.equal(candidate.satellites.length, 9);
   assert.equal(result.publication, 'pending-separate-review');
-  console.log(JSON.stringify({ environment: 'isolated-hardhat', readerTopology: 'two-adapters-one-local-node', ...result }, null, 2));
+  const registry = new tools.Contract(candidate.registry, tools.release.contracts.ObjectDigitalPassport.abi, signer.connect(provider));
+  const { prepareIssuance } = await tools.fromSource('chain/tools/passport.mjs');
+  const { canonicalHash, sha256 } = await tools.fromSource('chain/tools/canonical.mjs');
+  const payload = await readFile(new URL('../fixtures/demo-report.txt', import.meta.url));
+  const fileHash = 'sha256:' + sha256(payload).slice(2);
+  const issuedAt = new Date((await provider.getBlock('latest')).timestamp * 1000);
+  const utcIso8601 = issuedAt.toISOString().replace('.000Z', 'Z');
+  const document = {
+    version: '0.7', passportId: null, title: 'Synthetic Amoy fixture', authorName: 'ODP Playground fixture',
+    shortDescription: 'Isolated development network passport', description: 'Synthetic verification fixture',
+    domain: 'odp_playground', objectType: 'digital', contentClass: 'static', status: 'produced_object',
+    aiStatus: 'none', verificationMethod: 'self_asserted', edition: { model: 'unique' }, idGranularity: 'item',
+    anchors: [{ type: 'file_hash', hash: fileHash }], year: issuedAt.getUTCFullYear(), month: issuedAt.getUTCMonth() + 1, registeredAt: issuedAt.getTime() / 1000,
+    registration: { ianaTimeZone: 'UTC', localIso8601: utcIso8601.replace('Z', '+00:00'), utcIso8601 },
+    digital: { subtype: 'document', format: 'text/plain', fileHash, fileSize: payload.length },
+  };
+  const { mint } = await prepareIssuance(document, { issuer: signer.address, issuerType: 'B' });
+  const operationId = canonicalHash(['odp-playground-amoy-signer-fixture', candidate.registry]);
+  assert.equal((await (await registry.registerCreator('0x42')).wait(1, 120000)).status, 1);
+  assert.equal((await (await registry.mintDigital(mint, operationId)).wait(1, 120000)).status, 1);
+  const { passportId } = await registry.getMintOperation(signer.address, operationId);
+  const locator = { chainId: candidate.chainId, generationId: candidate.generationId, registry: candidate.registry, passportId };
+  const passport = await verifyAmoyPassport(source, locator, result, document, genesis.hash, readers);
+  assert.equal(passport.integrity, true);
+  assert.equal(passport.issuer, signer.address.toLowerCase());
+  assert.equal(passport.revoked, false);
+  await assert.rejects(verifyAmoyPassport(source, { ...locator, generationId: 'wrong' }, result,
+    document, genesis.hash, readers), /trusted Amoy deployment observation/);
+  await assert.rejects(verifyAmoyPassport(source, locator, result, { ...document, title: 'Changed title' },
+    genesis.hash, readers), /Hash mismatch/);
+  const divergentReader = async (method, params) => method === 'eth_call' ? '0x' : readers[1](method, params);
+  await assert.rejects(verifyAmoyPassport(source, locator, result, document, genesis.hash,
+    [readers[0], divergentReader]), /RPC readers disagree/);
+  console.log(JSON.stringify({ environment: 'isolated-hardhat', readerTopology: 'two-adapters-one-local-node', ...result, passport }, null, 2));
 } finally {
   provider.destroy();
   await network.close();

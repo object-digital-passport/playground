@@ -115,3 +115,15 @@ checks it against the bundle-generation schema. Keep the whole observation with 
 the outer observation carries genesis, the common block and the separate operator review status.
 A simulated observation is for fixture verification. Public catalog changes require separate
 publication approval and an observation from the intended public chain.
+
+### Check a passport directly
+
+Use the deployment observation retained from the reviewed deployment, a trusted genesis hash, a passport JSON document, and a locator JSON object with `chainId` (the string `80002`), `generationId`, `registry` (lowercase), and `passportId` (the ODP identifier).
+
+```sh
+node amoy/verify-passport.mjs SPECIFICATIONS LOCATOR.json OBSERVATION.json PASSPORT.json GENESIS_HASH --authorize-read-only-amoy-rpc
+```
+
+The checker uses the same RPC configuration as the deployment checker. It verifies the pinned ABI8 registry runtime, the retained deployment block hash, and the passport fields and commitments at a common block at the deployment's confirmation depth. The report records the issuer address, revocation status, and registration time. Issuer identity, physical authentication, attached payload bytes, and the original mint receipt require separate evidence. Confirm RPC operator independence separately.
+
+The signer rehearsal exercises this path with a synthetic passport and rejection cases on an isolated Hardhat network. Both adapters in that rehearsal use the same local node.
