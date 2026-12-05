@@ -115,6 +115,20 @@ export async function verifyAmoyDeployment(source, packet, journal, expectedGene
   await sameChainAndGenesis();
   for (const current of await blocks(tag)) commonBlock(snapshotA, current, snapshot);
 
+  const { generationFromManifest } = await tools.fromSource('chain/deploy/scripts/release.mjs');
+  const bundleGenerationCandidate = generationFromManifest({
+    status: 'complete',
+    chainId: proposal.chainId,
+    generationId: proposal.generationId,
+    releaseHash: proposal.releaseHash,
+    contracts: Object.fromEntries(deployments.map(contract => [contract.name, {
+      status: 'deployed',
+      address: contract.address,
+      runtimeHash: contract.runtimeCodeHash,
+      blockNumber: contract.blockNumber,
+    }])),
+  }, tools.release);
+
   return {
     format: 'odp-playground-amoy-deployment-observation-1',
     status: 'verified-on-two-rpc-observations',
@@ -127,6 +141,8 @@ export async function verifyAmoyDeployment(source, packet, journal, expectedGene
     commonBlock: { number: String(snapshot), hash: snapshotA.hash },
     observedFeeWei: String(observedFeeWei),
     deployments,
+    bundleGenerationCandidate,
+    publication: 'pending-separate-review',
   };
 }
 

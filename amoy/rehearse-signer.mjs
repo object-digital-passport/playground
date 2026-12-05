@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -60,6 +61,14 @@ try {
   const readers = Array.from({ length: 2 }, () => (method, params) =>
     network.provider.request({ method, params }));
   const result = await verifyAmoyDeployment(source, packet, journal, genesis.hash, readers);
+  const schema = JSON.parse(await readFile(resolve(source, 'schema/bundle-0.7/generation.schema.json'), 'utf8'));
+  const Ajv = require('ajv/dist/2020.js').default;
+  const validate = new Ajv().compile(schema);
+  const candidate = result.bundleGenerationCandidate;
+  assert.equal(validate(candidate), true, JSON.stringify(validate.errors));
+  assert.equal(candidate.registry, result.deployments[0].address);
+  assert.equal(candidate.satellites.length, 9);
+  assert.equal(result.publication, 'pending-separate-review');
   console.log(JSON.stringify({ environment: 'isolated-hardhat', readerTopology: 'two-adapters-one-local-node', ...result }, null, 2));
 } finally {
   provider.destroy();

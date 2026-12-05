@@ -108,3 +108,10 @@ node amoy/rehearse-signer.mjs specifications-reference --authorize-local-transac
 The rehearsal rejects changed chain and fee fields, deploys all ten contracts, and checks
 receipts, code hashes and on-chain bindings. Its two readers share one simulated node.
 Independent Amoy operators and external wallet compatibility still require live checks.
+
+The deployment report includes `bundleGenerationCandidate`, constructed by the canonical
+Specifications builder from the checked registry and satellite receipts. The local rehearsal
+checks it against the bundle-generation schema. Keep the whole observation with the candidate:
+the outer observation carries genesis, the common block and the separate operator review status.
+A simulated observation is for fixture verification. Public catalog changes require separate
+publication approval and an observation from the intended public chain.
