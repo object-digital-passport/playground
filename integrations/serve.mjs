@@ -1,10 +1,16 @@
 import { createServer } from 'node:http';
+import { readFile } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
 import { MAX_BATCH_BYTES, MAX_CONTEXT_BYTES, MAX_REPORT_BYTES, openIssuancePlanner } from './issuance.mjs';
 
 import { InvalidIssuancePlan, openIssuanceStatus } from './status.mjs';
 
 const maxBodyBytes = 6 * MAX_BATCH_BYTES + MAX_CONTEXT_BYTES + 4 * Math.ceil(MAX_REPORT_BYTES / 3) + 1024;
+const reviewAssets = new Map([
+  ['/issuance', ['issuance.html', 'text/html']],
+  ['/web/issuance.mjs', ['issuance.mjs', 'text/javascript']],
+  ['/web/style.css', ['style.css', 'text/css']],
+]);
 const base64 = /^[A-Za-z0-9+/]*={0,2}$/;
 
 async function readBody(request) {
@@ -30,6 +36,17 @@ export async function serveIssuancePreparation(source, { catalog, rpc } = {}) {
       response.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' })
         .end(JSON.stringify(result));
     };
+    const reviewAsset = status && reviewAssets.get(request.url);
+    if (reviewAsset && request.method === 'GET') {
+      const [file, type] = reviewAsset;
+      try {
+        const data = await readFile(new URL('../web/' + file, import.meta.url));
+        response.writeHead(200, { 'Content-Type': type + '; charset=utf-8', 'Cache-Control': 'no-store' }).end(data);
+      } catch {
+        send(500, { error: 'Could not load the review screen' });
+      }
+      return;
+    }
     const preparing = request.url === '/v1/issuance/prepare';
     const preview = request.url === '/v1/issuance/preview';
     const receipt = request.url === '/v1/issuance/receipt';

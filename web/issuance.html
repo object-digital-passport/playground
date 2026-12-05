@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'">
+  <title>Issuance review · ODP Playground</title>
+  <link rel="stylesheet" href="/web/style.css">
+  <script type="module" src="/web/issuance.mjs"></script>
+</head>
+<body>
+  <header class="top">
+    <div class="wrap top-inner">
+      <span class="brand">ODP <span>Playground</span></span>
+      <span class="environment">Localnet · Read-only review</span>
+    </div>
+  </header>
+  <main class="wrap">
+    <header class="intro">
+      <h1>Issuance review</h1>
+      <p>Open a saved issuance plan to check on-chain row status and estimate gas for unresolved rows.</p>
+    </header>
+    <section class="panel">
+      <label for="plan">Saved issuance plan <span>JSON</span></label>
+      <input id="plan" type="file" accept=".json,application/json">
+      <p id="error" class="error" role="alert" hidden></p>
+    </section>
+    <p id="status" role="status" aria-live="polite"></p>
+    <section id="preview" class="panel" aria-labelledby="preview-heading" hidden>
+      <div class="section-heading">
+        <h2 id="preview-heading">Reviewed rows</h2>
+        <button type="button" id="export">Export preview JSON</button>
+      </div>
+      <p id="identity" class="row-note"></p>
+      <div class="table-wrap" tabindex="0" role="region" aria-label="Reviewed issuance rows">
+        <table>
+          <thead>
+            <tr><th scope="col">Row</th><th scope="col">Status</th><th scope="col">Gas estimate</th><th scope="col">Public mint</th></tr>
+          </thead>
+          <tbody id="items"></tbody>
+        </table>
+      </div>
+      <div class="receipt"><p>Gas is estimated independently for each row at the displayed block.</p></div>
+    </section>
+  </main>
+</body>
+</html>
