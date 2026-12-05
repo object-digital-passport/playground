@@ -81,6 +81,14 @@ export async function openLocalnetReadClient(source, rpcUrl) {
     readTransaction: hash => readRpc('eth_getTransactionByHash', [hash]),
     readReceipt: hash => readRpc('eth_getTransactionReceipt', [hash]),
     encodeDigitalMint: (mint, operationId) => registryAbi.encodeFunctionData('mintDigital', [mint, operationId]),
+    async estimateDigitalMint(from, to, mint, operationId, block) {
+      const data = registryAbi.encodeFunctionData('mintDigital', [mint, operationId]);
+      const result = await readRpc('eth_estimateGas', [{ from, to, data }, toQuantity(block)]);
+      if (typeof result !== 'string' || !/^0x[1-9a-f][0-9a-f]*$/.test(result)) {
+        throw new Error('Invalid gas estimate');
+      }
+      return BigInt(result);
+    },
     parseRegistryLog: log => registryAbi.parseLog(log),
     async readPassport(registry, passportId, block) {
       const methods = ['getPassportHeader', 'getPassportMedia', 'getPassportClassification'];

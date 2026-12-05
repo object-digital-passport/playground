@@ -31,8 +31,9 @@ export async function serveIssuancePreparation(source, { catalog, rpc } = {}) {
         .end(JSON.stringify(result));
     };
     const preparing = request.url === '/v1/issuance/prepare';
+    const preview = request.url === '/v1/issuance/preview';
     const exporting = request.url === '/v1/issuance/export';
-    if (!preparing && !(status && (exporting || request.url === '/v1/issuance/status'))) {
+    if (!preparing && !(status && (preview || exporting || request.url === '/v1/issuance/status'))) {
       send(404, { error: 'Unknown endpoint' });
       return;
     }
@@ -59,7 +60,7 @@ export async function serveIssuancePreparation(source, { catalog, rpc } = {}) {
     }
     if (!preparing) {
       try {
-        const result = await status.reconcile(input);
+        const result = await status.reconcile(input, { preview });
         if (exporting) response.setHeader('Content-Disposition', 'attachment; filename="issuance-status.json"');
         send(200, result);
       } catch (error) {

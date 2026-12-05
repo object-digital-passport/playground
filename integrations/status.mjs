@@ -17,7 +17,7 @@ function outcome(saved, observed) {
   return { status: 'commit-matches', observedDigest: digest, passportId };
 }
 
-async function readIssuanceStatus(client, plan, generation) {
+async function readIssuanceStatus(client, plan, generation, preview) {
   await client.checkDeployment(generation);
   const block = await client.readBlock('latest');
   if (!hash.test(block?.hash ?? '') || typeof block.number !== 'string' || !/^0x[0-9a-f]+$/.test(block.number) ||
@@ -25,6 +25,7 @@ async function readIssuanceStatus(client, plan, generation) {
     throw new Error('Invalid Localnet snapshot block');
   }
   const number = BigInt(block.number);
+  const baseFee = /^0x(?:0|[1-9a-f][0-9a-f]*)$/.test(block.baseFeePerGas) ? BigInt(block.baseFeePerGas) : null;
   const rows = [];
   for (const item of plan.items) {
     if (item.status === 'duplicate-excluded') {
@@ -32,7 +33,22 @@ async function readIssuanceStatus(client, plan, generation) {
       continue;
     }
     const observed = await client.readMintOperation(plan.registry, plan.issuer, item.operationId, number);
-    rows.push({ row: item.row, operationId: item.operationId, ...outcome(item, observed) });
+    const row = { row: item.row, operationId: item.operationId, ...outcome(item, observed) };
+    if (preview) {
+      row.publicMint = item.mint;
+      row.gasEstimate = null;
+      row.baseFeeComponentWei = null;
+      if (row.status === 'no-commit-observed') {
+        try {
+          const gas = await client.estimateDigitalMint(plan.issuer, plan.registry, item.mint, item.operationId, number);
+          row.gasEstimate = String(gas);
+          if (baseFee !== null) row.baseFeeComponentWei = String(gas * baseFee);
+        } catch {
+          row.estimateStatus = 'unavailable';
+        }
+      }
+    }
+    rows.push(row);
   }
   if ((await client.readBlock(number))?.hash !== block.hash ||
       (await client.readBlock(generation.deploymentBlock))?.hash !== generation.deploymentBlockHash ||
@@ -42,7 +58,8 @@ async function readIssuanceStatus(client, plan, generation) {
   }
 
   return {
-    format: 'odp-playground-localnet-reconciliation-1',
+    format: preview ? 'odp-playground-localnet-issuance-preview-1' : 'odp-playground-localnet-reconciliation-1',
+    ...(preview && { estimateMode: 'independent-per-row', baseFeePerGasWei: baseFee === null ? null : String(baseFee) }),
     generationId: generation.generationId, chainId: generation.chainId, registry: plan.registry, issuer: plan.issuer,
     savedBatchDigest: plan.batchDigest, snapshot: { blockNumber: String(number), blockHash: block.hash },
     receiptVerification: 'not-performed',
@@ -55,14 +72,14 @@ export async function openIssuanceStatus(source, catalogPath, rpcUrl) {
   const catalog = await client.readJSON(catalogPath);
   return {
     readPlan: client.readJSON,
-    async reconcile(input) {
+    async reconcile(input, { preview = false } = {}) {
       let saved;
       try {
         saved = await validateSavedIssuance(client, catalog, input);
       } catch (error) {
         throw new InvalidIssuancePlan(error.message, { cause: error });
       }
-      return readIssuanceStatus(client, saved.plan, saved.generation);
+      return readIssuanceStatus(client, saved.plan, saved.generation, preview);
     },
   };
 }

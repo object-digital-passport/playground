@@ -68,3 +68,20 @@ console.log(JSON.stringify(report, null, 2));
 ```
 
 See [the batch comparison](BATCH_COMPARISON.md) for the 1, 100 and 1,000 unit fixtures.
+
+### Preview public mint fields and estimated gas
+
+With the same saved plan, catalog and endpoint, use any of these entry points:
+
+```sh
+node localnet/reconcile-issuance.mjs specifications-reference catalog.json issuance-plan.json http://127.0.0.1:8545 --preview
+curl --json @issuance-plan.json http://127.0.0.1:4180/v1/issuance/preview
+```
+
+In the SDK use `status.reconcile(plan, { preview: true })`. The preview includes the
+issuer, target, exact public mint arguments, and any gas and base fee component
+available for each unresolved row at the observed block. Committed rows are
+skipped and duplicate rows stay excluded. An unavailable estimate is reported
+without treating it as zero. Estimates simulate each row independently at one
+snapshot. The base fee component excludes priority fees and does not cap the
+fee at later execution. No transaction is sent by the preview.

@@ -94,7 +94,7 @@ test('locator CLI checks the pinned ABI8 roster through read-only JSON-RPC', { t
         case 'eth_getBlockByNumber':
           if (params[0] === 'latest' || params[0] === '0xc') {
             result = {
-              number: '0xc', hash: snapshotChanged && params[0] === '0xc' ? hex(44, 64) : snapshotHash,
+              number: '0xc', baseFeePerGas: '0xa', hash: snapshotChanged && params[0] === '0xc' ? hex(44, 64) : snapshotHash,
               transactions: [transactionHash],
             };
           } else {
@@ -113,6 +113,13 @@ test('locator CLI checks the pinned ABI8 roster through read-only JSON-RPC', { t
         case 'eth_getCode':
           assert.equal(params[1], '0xa');
           result = contracts.find(contract => contract.address === params[0]).code;
+          break;
+        case 'eth_estimateGas':
+          assert.equal(params[0].from, hex(1, 40));
+          assert.equal(params[0].to, registryAddress);
+          assert.equal(params[1], '0xc');
+          assert.equal(registryAbi.parseTransaction({ data: params[0].data }).name, 'mintDigital');
+          result = '0x1000';
           break;
         case 'eth_call':
           if (params[0].to === registryAddress) {
@@ -193,6 +200,12 @@ test('locator CLI checks the pinned ABI8 roster through read-only JSON-RPC', { t
   const statusResponse = await statusRequest('status');
   assert.equal(statusResponse.status, 200);
   assert.deepEqual(await statusResponse.json(), view);
+  const preview = await sdk.reconcile(plan, { preview: true });
+  assert.equal(preview.rows[0].gasEstimate, null);
+  assert.equal(preview.rows[1].gasEstimate, '4096');
+  assert.equal(preview.rows[1].baseFeeComponentWei, '40960');
+  assert.deepEqual(preview.rows[1].publicMint, second.mint);
+  assert.deepEqual(await (await statusRequest('preview')).json(), preview);
   const exported = await statusRequest('export');
   assert.equal(exported.status, 200);
   assert.match(exported.headers.get('Content-Disposition'), /attachment/);

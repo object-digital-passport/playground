@@ -142,6 +142,12 @@ export async function runDemoIssuance({ source, directory, session, generation, 
     if (initialStatuses.join(',') !== 'commit-matches,no-commit-observed,duplicate-excluded') {
       throw new Error('Unexpected chain state at the synthetic issuance checkpoint');
     }
+    const preview = await tool('./reconcile-issuance.mjs', source, catalog, planPath, session.rpc, '--preview');
+    const previewRows = JSON.parse(preview.stdout).rows;
+    if (previewRows[0].gasEstimate !== null || !/^[1-9][0-9]*$/.test(previewRows[1].gasEstimate)) {
+      throw new Error('Expected a live gas estimate only for the uncommitted synthetic row');
+    }
+    await writeText(join(output, 'interrupted-preview.json'), preview.stdout);
     await issuePreparedRows(plan, contract, adapter);
     const [passportIds, total] = await registry.getPassportsByCreatorPaged(issuer, 0, plan.transactionCount + 1);
     const expectedIds = new Set([...verified.values()].map(receipt => receipt.passportId));
