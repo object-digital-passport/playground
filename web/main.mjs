@@ -30,12 +30,15 @@ function element(tag, value, className) {
 }
 
 function rowElement(item) {
-  const { row, input, duplicateOf, issuance, attachment: evidence } = item;
+  const { row, input, duplicateOf, issuance, expiryAdvisory, attachment: evidence } = item;
   const tr = document.createElement('tr');
   const serial = document.createElement('td');
+  let expiryLabel = 'Expiry not supplied';
+  if (expiryAdvisory.status === 'expired') expiryLabel = `Stated expiry passed · ${input.expiry}`;
+  if (expiryAdvisory.status === 'within-stated-date') expiryLabel = `Stated expiry · ${input.expiry}`;
   serial.append(element('strong', input.serial, 'serial'),
     element('div', `${input.issuer} · ${input.lot}`, 'row-note'),
-    element('div', input.expiry ? `Expires ${input.expiry}` : 'Expiry not supplied', 'row-note'));
+    element('div', expiryLabel, 'row-note'));
 
   const evidenceCell = document.createElement('td');
   const details = document.createElement('details');

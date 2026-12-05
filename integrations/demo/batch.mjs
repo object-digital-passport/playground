@@ -101,7 +101,8 @@ export async function prepareBatch(source, format) {
   return { digest, items };
 }
 
-export function inspectBatch(batch, { attachment = null, issued = false } = {}) {
+export function inspectBatch(batch, { attachment = null, issued = false, now = new Date() } = {}) {
+  const checkedOnUtc = now.toISOString().slice(0, 10);
   return {
     resultVersion: 1,
     scenarioVersion: 1,
@@ -114,6 +115,10 @@ export function inspectBatch(batch, { attachment = null, issued = false } = {}) 
         input,
         duplicateOf,
         issuance: duplicateOf !== null ? 'duplicate-excluded' : issued ? 'simulated' : 'preview',
+        expiryAdvisory: {
+          status: input.expiry === null ? 'not-supplied' : input.expiry < checkedOnUtc ? 'expired' : 'within-stated-date',
+          checkedOnUtc,
+        },
         registration: 'not-checked',
         finality: 'not-checked',
         attachment: {

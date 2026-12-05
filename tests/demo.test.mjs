@@ -47,6 +47,14 @@ test('evidence states and simulation remain independent in the result', async ()
     assert.equal(item.claim.identity, 'not-checked');
     assert.equal(item.physicalObservation, 'not-performed');
   }
+  const expiry = (day, digest) => inspectBatch(batch, {
+    now: new Date(day), attachment: { name: 'demo-report.txt', sha256: digest },
+  }).items[0];
+  assert.equal(expiry('2030-06-30T23:59:59Z', observed).expiryAdvisory.status, 'within-stated-date');
+  const expired = expiry('2030-07-01T00:00:00Z', observed);
+  assert.deepEqual(expired.expiryAdvisory, { status: 'expired', checkedOnUtc: '2030-07-01' });
+  assert.equal(expired.attachment.integrity, 'match');
+  assert.equal(expired.registration, 'not-checked');
   const wrong = inspectBatch(batch, { attachment: { name: 'demo-report.txt', sha256: tampered } });
   assert.equal(wrong.items[0].attachment.integrity, 'mismatch');
   const missing = inspectBatch(batch);

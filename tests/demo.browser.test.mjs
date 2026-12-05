@@ -58,6 +58,7 @@ for (const { engine, format, width, name, path, rows } of [
           });
         });
 
+        await page.clock.setFixedTime(new Date('2030-07-01T00:00:00Z'));
         await page.goto(origin);
         await page.getByRole('button', { name: 'Load sample' }).click();
         await page.getByText('Sample batch and mock report loaded.').waitFor();
@@ -83,6 +84,7 @@ for (const { engine, format, width, name, path, rows } of [
         const selectReport = path => page.locator('#attachment').setInputFiles(path);
         await selectReport(fixturePath('demo-report.txt'));
         await page.getByText('SHA-256 matches', { exact: true }).first().waitFor();
+        await page.getByText('Stated expiry passed · 2030-06-30').first().waitFor();
         await selectReport(altered);
         await page.getByText('SHA-256 mismatch', { exact: true }).first().waitFor();
         await page.getByRole('button', { name: 'Simulate issuance' }).click();
@@ -97,6 +99,7 @@ for (const { engine, format, width, name, path, rows } of [
         assert.equal(result.batchDigest, expected.digest);
         assert.deepEqual(result.items.map(item => item.issuance), [...Array(rows - 1).fill('simulated'), 'duplicate-excluded']);
         assert.ok(result.items.every(item => item.attachment.integrity === 'mismatch'));
+        assert.deepEqual(result.items[0].expiryAdvisory, { status: 'expired', checkedOnUtc: '2030-07-01' });
         assert.deepEqual(errors, []);
         assert.deepEqual(externalRequests, []);
         assert.equal(await page.evaluate(() => window.walletReads), 0);
