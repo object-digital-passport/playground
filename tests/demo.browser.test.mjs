@@ -11,7 +11,7 @@ import { serveDemo } from '../web/serve.mjs';
 
 const fixturePath = name => fileURLToPath(new URL('../fixtures/' + name, import.meta.url));
 const fixture = name => readFile(fixturePath(name));
-const expected = await prepareBatch((await fixture('demo-batch.json')).toString(), 'json');
+const namespaceFixture = fileURLToPath(new URL('../scenarios/brands/issuer-namespaces.json', import.meta.url));
 const report = await fixture('demo-report.txt');
 const server = serveDemo();
 let origin;
@@ -23,12 +23,14 @@ before(async () => {
 });
 after(() => new Promise(resolve => server.close(resolve)));
 
-for (const { engine, format, width } of [
-  { engine: chromium, format: 'csv', width: 1200 },
-  { engine: webkit, format: 'json', width: 390 },
+for (const { engine, format, width, name, path, rows } of [
+  { engine: chromium, format: 'csv', width: 1200, name: 'CSV sample', path: fixturePath('demo-batch.csv'), rows: 3 },
+  { engine: webkit, format: 'json', width: 390, name: 'JSON sample', path: fixturePath('demo-batch.json'), rows: 3 },
+  { engine: chromium, format: 'json', width: 1200, name: 'issuer namespace example', path: namespaceFixture, rows: 4 },
 ]) {
-  test(`${engine.name()} reproduces the ${format.toUpperCase()} batch in a new browser context`, { timeout: 30000 },
+  test(`${engine.name()} reproduces the ${name} in a new browser context`, { timeout: 30000 },
     async () => {
+      const expected = await prepareBatch(await readFile(path, 'utf8'), format);
       const browser = await engine.launch({ timeout: 10000 });
       let temporary;
       try {
@@ -68,15 +70,15 @@ for (const { engine, format, width } of [
         });
         if (engine === chromium) await context.setOffline(true);
 
-        await page.locator('#batch').setInputFiles(fixturePath(`demo-batch.${format}`));
+        await page.locator('#batch').setInputFiles(path);
         await page.getByText('Batch imported.', { exact: false }).waitFor().catch(async error => {
           const problem = await page.locator('#error').textContent();
           throw new Error(problem || error.message, { cause: error });
         });
-        await page.getByText('3 rows · 2 unique · 1 duplicate').waitFor();
+        await page.getByText(`${rows} rows · ${rows - 1} unique · 1 duplicate`).waitFor();
         await page.getByText('Duplicate of row 1 · excluded').waitFor();
         await page.getByText('Evidence file missing', { exact: true }).first().waitFor();
-        assert.equal(await page.getByText('0001', { exact: true }).count(), 2);
+        assert.equal(await page.getByText('0001', { exact: true }).count(), rows === 4 ? 4 : 2);
 
         const selectReport = path => page.locator('#attachment').setInputFiles(path);
         await selectReport(fixturePath('demo-report.txt'));
@@ -93,7 +95,7 @@ for (const { engine, format, width } of [
         assert.equal(download.suggestedFilename(), 'odp-playground-simulated-result.json');
         assert.deepEqual(result.origin, { environment: 'demo', simulated: true });
         assert.equal(result.batchDigest, expected.digest);
-        assert.deepEqual(result.items.map(item => item.issuance), ['simulated', 'simulated', 'duplicate-excluded']);
+        assert.deepEqual(result.items.map(item => item.issuance), [...Array(rows - 1).fill('simulated'), 'duplicate-excluded']);
         assert.ok(result.items.every(item => item.attachment.integrity === 'mismatch'));
         assert.deepEqual(errors, []);
         assert.deepEqual(externalRequests, []);
