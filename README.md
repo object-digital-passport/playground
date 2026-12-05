@@ -1,5 +1,7 @@
 # ODP Playground
 
+[Explore scenarios](scenarios/README.md) · [Partner onboarding](docs/ONBOARDING.md) · [ODP overview](https://github.com/object-digital-passport)
+
 A partner-facing sandbox for exploring how Object Digital Passport can fit real-world workflows: brands, universities, repair services, artists, museums and other organizations.
 
 This is a public repository. Partner data and credentials must never be committed. This starter is documentation, synthetic fixtures and pilot templates, not a deployed service. There are no live contracts, partner accounts or automatic Mainnet transactions.
