@@ -114,6 +114,7 @@ export async function runDemoIssuance({ source, directory, session, generation, 
       if (verified.has(item.operationId)) return;
       const { stdout } = await tool('./verify-mint-receipt.mjs', source, catalog, planPath, String(item.row), txHash, session.rpc);
       const receipt = JSON.parse(stdout);
+      await writeText(join(output, `row-${item.row}.receipt.json`), canonicalize(receipt));
       verified.set(item.operationId, receipt);
       await journal({ event: 'mint-verified', row: item.row, passportId: receipt.passportId, transactionHash: txHash });
     };
@@ -152,7 +153,9 @@ export async function runDemoIssuance({ source, directory, session, generation, 
     for (const item of plan.items.filter(item => item.status === 'prepared')) {
       const receipt = verified.get(item.operationId);
       if (!receipt) throw new Error(`Missing verified receipt for row ${item.row}`);
-      await makeArchive({ source, output, item, receipt, canonicalize, bundleGenerationPath, bundleGeneration, catalog, rpc });
+      await makeArchive({
+        source, output, item, receipt, canonicalize, bundleGenerationPath, bundleGeneration, catalog, rpc: session.rpc,
+      });
     }
     return { directory: output, issuedCount: verified.size };
   } finally {
