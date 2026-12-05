@@ -103,7 +103,20 @@ try {
   const divergentReader = async (method, params) => method === 'eth_call' ? '0x' : readers[1](method, params);
   await assert.rejects(verifyAmoyPassport(source, locator, result, document, genesis.hash,
     [readers[0], divergentReader]), /RPC readers disagree/);
-  console.log(JSON.stringify({ environment: 'isolated-hardhat', readerTopology: 'two-adapters-one-local-node', ...result, passport }, null, 2));
+  const wrongAnchor = {
+    ...result, commonBlock: { ...result.commonBlock, hash: canonicalHash('different deployment block') },
+  };
+  await assert.rejects(verifyAmoyPassport(source, locator, wrongAnchor, document, genesis.hash, readers),
+    /Trusted deployment block hash has changed/);
+
+  const revocation = await (await registry.revokePassport(passportId, canonicalHash('synthetic recall'))).wait(1, 120000);
+  assert.equal(revocation.status, 1);
+  const revokedPassport = await verifyAmoyPassport(source, locator, result, document, genesis.hash, readers);
+  assert.equal(revokedPassport.revoked, true);
+  assert.equal(revokedPassport.integrity, true);
+  assert.equal(revokedPassport.registeredOnChainAt, passport.registeredOnChainAt);
+  assert.ok(BigInt(revokedPassport.snapshot.number) > BigInt(passport.snapshot.number));
+  console.log(JSON.stringify({ environment: 'isolated-hardhat', readerTopology: 'two-adapters-one-local-node', ...result, passport, revokedPassport }, null, 2));
 } finally {
   provider.destroy();
   await network.close();
