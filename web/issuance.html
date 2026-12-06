@@ -12,14 +12,33 @@
   <header class="top">
     <div class="wrap top-inner">
       <span class="brand">ODP <span>Playground</span></span>
-      <span class="environment">Localnet · Read-only review</span>
+      <span class="environment">Localnet</span>
     </div>
   </header>
   <main class="wrap">
     <header class="intro">
       <h1>Issuance review</h1>
-      <p>Open a saved issuance plan to check on-chain row status and estimate gas for unresolved rows.</p>
+      <p>Prepare an unsigned issuance plan or open a saved plan to check row status and estimate gas.</p>
     </header>
+    <details class="panel">
+      <summary>Prepare an issuance plan</summary>
+      <form id="prepare-form">
+        <fieldset id="prepare-fields">
+          <legend>Localnet issuance files</legend>
+          <div class="inputs">
+            <div><label for="prepare-context">Localnet context JSON</label>
+              <input id="prepare-context" type="file" accept=".json,application/json" required></div>
+            <div><label for="prepare-batch">Batch CSV or JSON</label>
+              <input id="prepare-batch" type="file" accept=".csv,.json,text/csv,application/json" required></div>
+            <div><label for="prepare-report">Report attachment</label>
+              <input id="prepare-report" type="file" required></div>
+          </div>
+          <button type="submit">Prepare plan</button>
+          <button type="button" id="export-plan" hidden>Export saved plan JSON</button>
+        </fieldset>
+        <p id="prepare-status" role="status" aria-live="polite"></p>
+      </form>
+    </details>
     <section class="panel">
       <label for="plan">Saved issuance plan <span>JSON</span></label>
       <input id="plan" type="file" accept=".json,application/json">

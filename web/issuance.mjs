@@ -133,3 +133,66 @@ byId('receipt-form').addEventListener('submit', async event => {
     input.disabled = false;
   }
 });
+
+const prepareForm = byId('prepare-form');
+const prepareFields = byId('prepare-fields');
+const prepareStatus = byId('prepare-status');
+const exportPlan = byId('export-plan');
+let preparedPlan;
+
+function clearPreparedPlan() {
+  preparedPlan = undefined;
+  exportPlan.hidden = true;
+  prepareStatus.textContent = '';
+}
+
+async function reportBase64(file) {
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  const chunks = [];
+  for (let offset = 0; offset < bytes.length; offset += 0x8000) {
+    chunks.push(String.fromCharCode(...bytes.subarray(offset, offset + 0x8000)));
+  }
+  return btoa(chunks.join(''));
+}
+
+prepareForm.addEventListener('change', clearPreparedPlan);
+exportPlan.addEventListener('click', () => {
+  if (preparedPlan) download(preparedPlan, 'issuance-plan.json');
+});
+
+prepareForm.addEventListener('submit', async event => {
+  event.preventDefault();
+  clearPreparedPlan();
+  prepareFields.disabled = true;
+  prepareStatus.textContent = 'Preparing the unsigned plan…';
+  try {
+    const context = byId('prepare-context').files[0];
+    const batch = byId('prepare-batch').files[0];
+    const report = byId('prepare-report').files[0];
+    const format = batch.name.split('.').pop().toLowerCase();
+    if (!['csv', 'json'].includes(format)) throw new Error('Select a .csv or .json batch file.');
+    const mib = 1024 ** 2;
+    if (context.size > mib || batch.size > 2 * mib || report.size > 20 * mib) {
+      throw new Error('The context, batch and report limits are 1 MiB, 2 MiB and 20 MiB respectively.');
+    }
+    const response = await fetch('/v1/issuance/prepare', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        context: JSON.parse(await context.text()),
+        format,
+        batch: await batch.text(),
+        report: { name: report.name, base64: await reportBase64(report) },
+      }),
+    });
+    const result = await response.json();
+    if (!response.ok) throw new Error(result.error);
+    preparedPlan = result;
+    exportPlan.hidden = false;
+    prepareStatus.textContent = 'Unsigned plan ready to export.';
+  } catch (error) {
+    prepareStatus.textContent = error.message;
+  } finally {
+    prepareFields.disabled = false;
+  }
+});

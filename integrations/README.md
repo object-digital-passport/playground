@@ -103,10 +103,13 @@ A duplicate row or malformed request returns 422. An unavailable or unverified
 transaction returns 503. Keep the transaction hash for reconciliation when
 verification is incomplete.
 
-### Review a saved plan in the browser
+### Prepare and review a plan in the browser
 
 Start the same loopback HTTP example with its catalog and RPC configured, then open
-`http://127.0.0.1:4180/issuance`. Select the saved plan JSON. The page shows row
+`http://127.0.0.1:4180/issuance`. Open **Prepare an issuance plan**, select the
+Localnet context JSON, a CSV or JSON batch and the report attachment, then prepare
+and export the unsigned plan. Select that file under **Saved issuance plan** to
+review it. The page shows row
 status, the observed block, estimated gas, and expandable public mint fields.
 Export the preview JSON to retain the snapshot and the unsigned request for each
 unresolved row.

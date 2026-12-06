@@ -101,3 +101,5 @@ code { overflow-wrap: anywhere; }
   background: white;
 }
 #receipt-status { margin-top: .65rem; overflow-wrap: anywhere; }
+
+#prepare-fields { border: 0; margin: 1rem 0 0; min-inline-size: 0; padding: 0; }
