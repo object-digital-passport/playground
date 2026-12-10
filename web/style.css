@@ -32,7 +32,20 @@ ul, ol { padding: 0; list-style: none; }
 .top-inner { min-height: 3.6rem; padding-block: .6rem; }
 .brand { font-family: var(--serif); font-size: 1.15rem; font-weight: 700; }
 .brand span { font-weight: 400; }
+.top-tools { display: flex; align-items: center; gap: .8rem; flex-wrap: wrap; }
 .environments { display: flex; gap: .4rem; flex-wrap: wrap; }
+/* Same pill as the reference site: emoji and code, chevron on the wrapper so WebKit does not tile it */
+.lang-wrap { position: relative; display: inline-flex; border: 1px solid #fff; border-radius: 99rem; }
+.lang-wrap::after {
+  content: ""; position: absolute; inset-inline-end: .55rem; top: 50%; width: .45rem; height: .45rem;
+  border-inline-end: 2px solid #fff; border-block-end: 2px solid #fff; transform: translateY(-70%) rotate(45deg); pointer-events: none;
+}
+.lang-select {
+  appearance: none; -webkit-appearance: none; margin: 0; border: 0; border-radius: 99rem; background: transparent;
+  color: #fff; font: inherit; font-size: .85rem; padding: .25rem 1.7rem .25rem .7rem; cursor: pointer;
+}
+.lang-select option { color: var(--ink); background: var(--paper); }
+.lang-wrap:focus-within { outline: 3px solid #8ab4ff; outline-offset: 3px; }
 .environment {
   color: #fff;
   border: 1px solid #fff;
@@ -92,8 +105,8 @@ h2 { font-family: var(--serif); font-size: 1.3rem; line-height: 1.25; }
   margin-block: 1.2rem .9rem;
 }
 label { display: block; margin-bottom: .35rem; font-weight: 650; }
-label span, .sample-links, #status, .row-note { color: var(--muted); font-size: .875rem; }
-label span { font-weight: 400; display: block; }
+label .note, .sample-links, #status, .row-note { color: var(--muted); font-size: .875rem; }
+label .note { font-weight: 400; display: block; }
 button, input { font: inherit; }
 input[type="file"] { width: 100%; border: 1px solid var(--line); padding: .45rem; }
 button, input::file-selector-button {

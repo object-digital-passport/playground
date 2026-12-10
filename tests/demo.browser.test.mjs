@@ -77,13 +77,13 @@ for (const { engine, format, width, name, path, rows } of [
         if (engine === chromium) await context.setOffline(true);
 
         await page.locator('#batch').setInputFiles(path);
-        await page.getByText('Batch imported.', { exact: false }).waitFor().catch(async error => {
+        await page.getByText('Batch loaded.', { exact: false }).waitFor().catch(async error => {
           const problem = await page.locator('#error').textContent();
           throw new Error(problem || error.message, { cause: error });
         });
         await page.getByText(`${rows} rows · ${rows - 1} unique · 1 duplicate`).waitFor();
         await page.getByText('Duplicate of row 1 · excluded').waitFor();
-        await page.getByText('Evidence file missing', { exact: true }).first().waitFor();
+        await page.getByText('Report not selected', { exact: true }).first().waitFor();
         assert.equal(await page.getByText('0001', { exact: true }).count(), rows === 4 ? 4 : 2);
 
         const selectReport = path => page.locator('#attachment').setInputFiles(path);
@@ -114,3 +114,26 @@ for (const { engine, format, width, name, path, rows } of [
       }
     });
 }
+
+test('the language switch translates the page and the results and remembers the choice', { timeout: 30000 }, async () => {
+  const browser = await chromium.launch({ timeout: 10000 });
+  try {
+    const page = await (await browser.newContext()).newPage();
+    page.setDefaultTimeout(5000);
+    await page.goto(origin);
+    await page.getByRole('button', { name: 'Load sample' }).click();
+    await page.getByText('3 rows · 2 unique · 1 duplicate').waitFor();
+    await page.getByLabel('Language').selectOption({ label: '🇷🇺 RU' });
+    await page.getByRole('heading', { name: 'Проверьте партию товара до любой регистрации' }).waitFor();
+    await page.getByText('Строк: 3 · уникальных: 2 · повторов: 1').waitFor();
+    await page.getByText('Повтор строки 1 · пропущена').waitFor();
+    await page.getByText('Симуляция · ничего не записано в блокчейн').waitFor();
+    assert.equal(await page.evaluate(() => document.documentElement.lang), 'ru');
+    await page.reload();
+    await page.getByRole('button', { name: 'Загрузить пример' }).waitFor();
+    await page.getByLabel('Язык').selectOption({ label: '🇬🇧 EN' });
+    await page.getByRole('button', { name: 'Load sample' }).waitFor();
+  } finally {
+    await browser.close();
+  }
+});

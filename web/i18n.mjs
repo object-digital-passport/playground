@@ -1,0 +1,156 @@
+// UI strings for the wallet-free demo. Exported results and protocol identifiers stay in English.
+// shortcut: errors thrown by integrations/demo/batch.mjs are English only, translate them if partners ask.
+
+export const LOCALES = Object.freeze([
+  { code: 'en', emoji: '🇬🇧', abbr: 'EN', label: 'English' },
+  { code: 'ru', emoji: '🇷🇺', abbr: 'RU', label: 'Русский' },
+]);
+
+export const MESSAGES = Object.freeze({
+  en: {
+    title: 'Batch walkthrough · ODP Playground',
+    'lang.label': 'Language',
+    'env.demo': 'Simulated · not registered on any chain',
+    'env.localnetLink': 'Opens the Localnet issuance review. It needs the local Localnet server.',
+    'env.off.amoy': 'Needs a separately approved deployment and a verified manifest entry.',
+    'env.off.mainnet-pilot': 'Disabled by default. Needs a named approval, a budget and reviewed artifacts.',
+    'env.notHere': 'Not available on this page.',
+    'env.banner': 'You are in the Demo environment. Everything here is simulated: nothing is sent anywhere, nothing is written to a blockchain, and no wallet is needed.',
+    'intro.h1': 'Check a product batch before anything is registered',
+    'intro.p': 'Object Digital Passport (ODP) gives an object a public record that anyone can check. This walkthrough shows the first part of that job with made-up data: read a list of items, confirm that each report file is unchanged, and preview what issuing passports would look like.',
+    'shows.h': 'What this shows',
+    'shows.1': 'Whether a report file matches the fingerprint (SHA-256) written in the list.',
+    'shows.2': 'Which rows repeat an earlier row and would be skipped.',
+    'shows.3': 'Which stated expiry dates have already passed.',
+    'cant.h': 'What it cannot show',
+    'cant.1': 'That anything was registered. The result is a simulation.',
+    'cant.2': 'Who wrote the report, or whether the physical item is genuine.',
+    'cant.3': 'Ownership or legal compliance.',
+    'step1.h': 'Load a batch',
+    'step1.p': 'A batch is a list of items. Each row has a serial number, a lot, an expiry date and the report that belongs to it. Start with the sample, or choose your own CSV or JSON file.',
+    sample: 'Load sample',
+    'batch.label': 'Your own batch file',
+    'batch.note': 'CSV or JSON',
+    'attachment.label': 'Report file',
+    'attachment.note': 'Optional. Available once a batch is loaded',
+    'links.intro': 'Download the sample files to try your own changes:',
+    'links.report': 'Mock report',
+    'status.initial': 'Load the sample or select a batch file.',
+    'status.sample': 'Sample batch and mock report loaded.',
+    'status.batch': 'Batch loaded. Now select its report file to compare the SHA-256 fingerprint.',
+    'status.evidence': 'Report check updated.',
+    'status.issued': 'Issuance simulated. Repeated rows were left out.',
+    'status.exported': 'Simulated result exported.',
+    'status.retry': 'Correct the input and try again.',
+    'error.sample': 'The local sample files could not be loaded.',
+    'error.batchSize': 'Choose a batch file no larger than 2 MiB.',
+    'error.reportSize': 'Choose a report file no larger than 20 MiB.',
+    'preview.h': 'Batch preview',
+    'result.h': 'Simulated result',
+    summary: '{rows} rows · {unique} unique · {dup} {dupWord}',
+    'dup.one': 'duplicate',
+    'dup.many': 'duplicates',
+    issue: 'Simulate issuance',
+    hint: 'A green “SHA-256 matches” means the report you selected has exactly the fingerprint in the list. To see a mismatch, download the mock report, change one letter and select it again as the report file.',
+    'th.row': 'Row',
+    'th.item': 'Item',
+    'th.report': 'Claimant and report check',
+    'th.sim': 'Simulation',
+    'receipt.note': 'Registration and finality are unchecked. The claimant’s identity and physical observations are unverified.',
+    export: 'Export simulated result',
+    'report.match': 'SHA-256 matches',
+    'report.mismatch': 'SHA-256 mismatch',
+    'report.none': 'Report not selected',
+    'report.expected': 'Expected SHA-256',
+    'report.observed': 'Observed SHA-256',
+    'out.ready': 'Ready to simulate',
+    'out.dup': 'Duplicate of row {n} · excluded',
+    'out.done': 'Simulated',
+    'expiry.none': 'Expiry not supplied',
+    'expiry.past': 'Stated expiry passed · {date}',
+    'expiry.ok': 'Stated expiry · {date}',
+  },
+  ru: {
+    title: 'Проверка партии · ODP Playground',
+    'lang.label': 'Язык',
+    'env.demo': 'Симуляция · ничего не записано в блокчейн',
+    'env.localnetLink': 'Открывает проверку выпуска в Localnet. Нужен локальный сервер Localnet.',
+    'env.off.amoy': 'Нужны отдельно одобренное развёртывание и проверенная запись в манифесте.',
+    'env.off.mainnet-pilot': 'Отключено по умолчанию. Нужны именное одобрение, бюджет и проверенные артефакты.',
+    'env.notHere': 'На этой странице недоступно.',
+    'env.banner': 'Вы в среде Demo. Всё здесь — симуляция: ничего никуда не отправляется, ничего не записывается в блокчейн, кошелёк не нужен.',
+    'intro.h1': 'Проверьте партию товара до любой регистрации',
+    'intro.p': 'Object Digital Passport (ODP) даёт предмету публичную запись, которую может проверить любой. Эта демонстрация показывает первую часть работы на выдуманных данных: прочитать список позиций, убедиться, что файлы отчётов не изменились, и посмотреть, как выглядел бы выпуск паспортов.',
+    'shows.h': 'Что показывает демо',
+    'shows.1': 'Совпадает ли файл отчёта с отпечатком (SHA-256), записанным в списке.',
+    'shows.2': 'Какие строки повторяют предыдущие и будут пропущены.',
+    'shows.3': 'У каких позиций заявленный срок годности уже истёк.',
+    'cant.h': 'Чего демо не показывает',
+    'cant.1': 'Что что-то зарегистрировано. Результат — симуляция.',
+    'cant.2': 'Кто составил отчёт и подлинен ли сам предмет.',
+    'cant.3': 'Право собственности и соответствие закону.',
+    'step1.h': 'Загрузите партию',
+    'step1.p': 'Партия — это список позиций. В каждой строке есть серийный номер, лот, срок годности и отчёт, который к ней относится. Начните с примера или выберите свой файл CSV или JSON.',
+    sample: 'Загрузить пример',
+    'batch.label': 'Свой файл партии',
+    'batch.note': 'CSV или JSON',
+    'attachment.label': 'Файл отчёта',
+    'attachment.note': 'Необязательно. Доступен после загрузки партии',
+    'links.intro': 'Скачайте примеры, чтобы изменить их самостоятельно:',
+    'links.report': 'Тестовый отчёт',
+    'status.initial': 'Загрузите пример или выберите файл партии.',
+    'status.sample': 'Пример партии и тестовый отчёт загружены.',
+    'status.batch': 'Партия загружена. Теперь выберите её файл отчёта, чтобы сверить отпечаток SHA-256.',
+    'status.evidence': 'Проверка отчёта обновлена.',
+    'status.issued': 'Выпуск смоделирован. Повторяющиеся строки пропущены.',
+    'status.exported': 'Результат симуляции выгружен.',
+    'status.retry': 'Исправьте файл и попробуйте снова.',
+    'error.sample': 'Не удалось загрузить локальные примеры.',
+    'error.batchSize': 'Выберите файл партии не больше 2 МиБ.',
+    'error.reportSize': 'Выберите файл отчёта не больше 20 МиБ.',
+    'preview.h': 'Предпросмотр партии',
+    'result.h': 'Результат симуляции',
+    summary: 'Строк: {rows} · уникальных: {unique} · повторов: {dup}',
+    'dup.one': '',
+    'dup.many': '',
+    issue: 'Смоделировать выпуск',
+    hint: 'Зелёная пометка «SHA-256 совпадает» значит, что выбранный файл точно соответствует отпечатку из списка. Чтобы увидеть несовпадение, скачайте тестовый отчёт, измените одну букву и выберите его снова как файл отчёта.',
+    'th.row': 'Строка',
+    'th.item': 'Позиция',
+    'th.report': 'Заявитель и проверка отчёта',
+    'th.sim': 'Симуляция',
+    'receipt.note': 'Регистрация и финальность не проверены. Личность заявителя и физические наблюдения не подтверждены.',
+    export: 'Выгрузить результат',
+    'report.match': 'SHA-256 совпадает',
+    'report.mismatch': 'SHA-256 не совпадает',
+    'report.none': 'Отчёт не выбран',
+    'report.expected': 'Ожидаемый SHA-256',
+    'report.observed': 'Полученный SHA-256',
+    'out.ready': 'Готово к симуляции',
+    'out.dup': 'Повтор строки {n} · пропущена',
+    'out.done': 'Смоделировано',
+    'expiry.none': 'Срок годности не указан',
+    'expiry.past': 'Заявленный срок истёк · {date}',
+    'expiry.ok': 'Заявленный срок · {date}',
+  },
+});
+
+export const BASE_LOCALE = 'en';
+export const STORAGE_KEY = 'odp-playground-locale';
+const supported = code => LOCALES.some(locale => locale.code === code);
+
+// Order: ?lang=, saved choice, browser language, English.
+export function resolveLocale({ search = '', stored = null, languages = [] } = {}) {
+  const asked = new URLSearchParams(search).get('lang');
+  if (supported(asked)) return asked;
+  if (supported(stored)) return stored;
+  const preferred = languages.map(tag => String(tag).toLowerCase().split('-')[0]).find(supported);
+  return preferred ?? BASE_LOCALE;
+}
+
+export function translate(locale, key, values = {}) {
+  const table = MESSAGES[locale] ?? MESSAGES[BASE_LOCALE];
+  const text = table[key] ?? MESSAGES[BASE_LOCALE][key];
+  if (text === undefined) throw new Error(`Missing UI string: ${key}`);
+  return text.replace(/\{(\w+)\}/g, (_, name) => String(values[name] ?? ''));
+}

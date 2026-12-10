@@ -7,6 +7,7 @@ const assets = new Map([
   ['/web/main.mjs', 'text/javascript'],
   ['/web/style.css', 'text/css'],
   ['/web/environments.mjs', 'text/javascript'],
+  ['/web/i18n.mjs', 'text/javascript'],
   ['/deployments/manifest.json', 'application/json'],
   ['/integrations/demo/batch.mjs', 'text/javascript'],
   ['/fixtures/demo-batch.csv', 'text/csv'],
@@ -22,7 +23,7 @@ export function serveDemo() {
       return;
     }
     if (path === '/' || path === '/web' || path === '/web/') {
-      response.writeHead(302, { Location: '/web/index.html' }).end();
+      response.writeHead(302, { Location: '/web/index.html' + request.url.slice(path.length) }).end();
       return;
     }
     const type = assets.get(path);
