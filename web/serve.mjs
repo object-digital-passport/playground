@@ -13,6 +13,10 @@ const assets = new Map([
   ['/fixtures/demo-batch.csv', 'text/csv'],
   ['/fixtures/demo-batch.json', 'application/json'],
   ['/fixtures/demo-report.txt', 'text/plain'],
+  ['/fixtures/scenarios.json', 'application/json'],
+  ['/fixtures/scenarios/clean.json', 'application/json'],
+  ['/fixtures/scenarios/expired.json', 'application/json'],
+  ['/fixtures/scenarios/tampered-report.json', 'application/json'],
 ]);
 
 export function serveDemo() {

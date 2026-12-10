@@ -128,6 +128,7 @@ function applyLocale() {
   langSelect.title = t('lang.label');
   status.textContent = t(statusKey);
   renderEnvironments();
+  renderCases();
   render();
 }
 
@@ -171,14 +172,47 @@ async function localFixture(name) {
   return response;
 }
 
-sampleButton.addEventListener('click', () => run(async () => {
+async function loadCase(entry, key) {
   resetBatch();
   batchInput.value = '';
-  const [source, report] = await Promise.all([localFixture('demo-batch.json'), localFixture('demo-report.txt')]);
+  const [source, report] = await Promise.all([localFixture(entry.batch), localFixture(entry.report)]);
   const prepared = await prepareBatch(await source.text(), 'json');
-  attachment = { name: 'demo-report.txt', sha256: await sha256(await report.arrayBuffer()) };
+  attachment = { name: entry.report, sha256: await sha256(await report.arrayBuffer()) };
   batch = prepared;
-  setStatus('status.sample');
+  setStatus(key);
+}
+
+let cases = [];
+const caseButtons = new Map();
+
+function renderCases() {
+  for (const [id, button] of caseButtons) {
+    button.replaceChildren(element('strong', t(`sc.${id}.t`)), element('span', t(`sc.${id}.d`)));
+  }
+}
+
+async function loadCases() {
+  try {
+    cases = await (await localFixture('scenarios.json')).json();
+  } catch { return; } // the sample button still works without the list
+  for (const entry of cases) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.addEventListener('click', () => run(async () => {
+      await loadCase(entry, 'status.scenario');
+      for (const [id, other] of caseButtons) other.setAttribute('aria-pressed', String(id === entry.id));
+    }));
+    caseButtons.set(entry.id, button);
+    const li = document.createElement('li');
+    li.append(button);
+    byId('scenarios').append(li);
+  }
+  renderCases();
+}
+
+sampleButton.addEventListener('click', () => run(async () => {
+  await loadCase(cases[0] ?? { batch: 'demo-batch.json', report: 'demo-report.txt' }, 'status.sample');
+  for (const button of caseButtons.values()) button.setAttribute('aria-pressed', 'false');
 }));
 
 batchInput.addEventListener('change', () => {
@@ -231,6 +265,7 @@ exportButton.addEventListener('click', () => {
 });
 
 applyLocale();
+loadCases();
 fetch(new URL('../deployments/manifest.json', import.meta.url))
   .then(response => (response.ok ? response.json() : null))
   .then(value => {

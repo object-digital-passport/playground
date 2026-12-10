@@ -137,3 +137,22 @@ test('the language switch translates the page and the results and remembers the 
     await browser.close();
   }
 });
+
+test('ready-made cases load and show their own outcome', { timeout: 30000 }, async () => {
+  const browser = await chromium.launch({ timeout: 10000 });
+  try {
+    const page = await (await browser.newContext()).newPage();
+    page.setDefaultTimeout(5000);
+    await page.goto(origin);
+    await page.getByRole('button', { name: /Expired item/ }).click();
+    await page.getByText('Stated expiry passed · 2020-01-31').waitFor();
+    await page.getByRole('button', { name: /Report changed after listing/ }).click();
+    await page.getByText('SHA-256 mismatch').waitFor();
+    await page.getByRole('button', { name: /Clean batch/ }).click();
+    await page.getByText('3 rows · 3 unique · 0 duplicates').waitFor();
+    await page.getByText('SHA-256 mismatch').waitFor({ state: 'detached' });
+    await page.getByText('SHA-256 matches').first().waitFor();
+  } finally {
+    await browser.close();
+  }
+});

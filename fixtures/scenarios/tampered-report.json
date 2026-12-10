@@ -1,0 +1,32 @@
+{
+  "scenarioVersion": 1,
+  "rows": [
+    {
+      "issuer": "example-pharma",
+      "lot": "PH-2026-07",
+      "serial": "0001",
+      "expiry": "2030-06-30",
+      "claimant": "Example Batch Lab (fictional)",
+      "document": "demo-report.txt",
+      "sha256": "6a251fc0ece2fc7c2e214d9b383b887d673e72af3d5eb6d495c112944df46ad9"
+    },
+    {
+      "issuer": "example-pharma",
+      "lot": "PH-2026-07",
+      "serial": "0002",
+      "expiry": "2030-06-30",
+      "claimant": "Example Batch Lab (fictional)",
+      "document": "demo-report.txt",
+      "sha256": "17e6e4f51bed447874ce1757258f231e2b3b5ed284a0a1eceb4ba8207fa25cb7"
+    },
+    {
+      "issuer": "example-pharma",
+      "lot": "PH-2026-07",
+      "serial": "0003",
+      "expiry": "2030-06-30",
+      "claimant": "Example Batch Lab (fictional)",
+      "document": "demo-report.txt",
+      "sha256": "6a251fc0ece2fc7c2e214d9b383b887d673e72af3d5eb6d495c112944df46ad9"
+    }
+  ]
+}

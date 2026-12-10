@@ -31,3 +31,10 @@ test('locale resolution prefers the query, then the saved choice, then the brows
   assert.equal(resolveLocale({ search: '?lang=ru', stored: 'en' }), 'ru');
   assert.equal(resolveLocale({ search: '?lang=xx', stored: 'bogus', languages: [] }), 'en');
 });
+
+test('every ready-made case has a title and description in each language', async () => {
+  const cases = JSON.parse(await readFile(new URL('../fixtures/scenarios.json', import.meta.url), 'utf8'));
+  for (const { id } of cases) for (const { code } of LOCALES) {
+    assert.ok(`sc.${id}.t` in MESSAGES[code] && `sc.${id}.d` in MESSAGES[code], `${code} ${id}`);
+  }
+});

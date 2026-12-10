@@ -1,0 +1,22 @@
+[
+  {
+    "id": "duplicate",
+    "batch": "demo-batch.json",
+    "report": "demo-report.txt"
+  },
+  {
+    "id": "clean",
+    "batch": "scenarios/clean.json",
+    "report": "demo-report.txt"
+  },
+  {
+    "id": "expired",
+    "batch": "scenarios/expired.json",
+    "report": "demo-report.txt"
+  },
+  {
+    "id": "tampered",
+    "batch": "scenarios/tampered-report.json",
+    "report": "demo-report.txt"
+  }
+]

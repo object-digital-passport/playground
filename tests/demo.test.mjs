@@ -61,3 +61,24 @@ test('evidence states and simulation remain independent in the result', async ()
   assert.equal(missing.items[0].attachment.availability, 'missing');
   assert.equal(missing.items[0].attachment.integrity, 'not-checked');
 });
+
+test('every ready-made case loads and shows the outcome it is named for', async () => {
+  const cases = JSON.parse((await fixture('scenarios.json')).toString());
+  const report = await sha256(await fixture('demo-report.txt'));
+  const outcomes = {};
+  for (const { id, batch, report: reportName } of cases) {
+    const prepared = await prepareBatch((await fixture(batch)).toString(), 'json');
+    const { items } = inspectBatch(prepared, { attachment: { name: reportName, sha256: report }, issued: false });
+    outcomes[id] = {
+      duplicates: items.filter(item => item.duplicateOf !== null).length,
+      mismatches: items.filter(item => item.attachment.integrity === 'mismatch').length,
+      expired: items.filter(item => item.expiryAdvisory.status === 'expired').length,
+    };
+  }
+  assert.deepEqual(outcomes, {
+    duplicate: { duplicates: 1, mismatches: 0, expired: 0 },
+    clean: { duplicates: 0, mismatches: 0, expired: 0 },
+    expired: { duplicates: 0, mismatches: 0, expired: 1 },
+    tampered: { duplicates: 0, mismatches: 1, expired: 0 },
+  });
+});
