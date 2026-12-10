@@ -6,7 +6,7 @@
 
 A partner-facing sandbox for exploring how Object Digital Passport can fit real-world workflows: brands, universities, repair services, artists, museums and other organizations.
 
-This is a public repository. Partner data and credentials must never be committed. Run the wallet-free batch demo locally with Node.js 22 or newer and `npm start`.
+This is a public repository. Partner data and credentials must never be committed. Run the wallet-free batch demo locally with Node.js 22 or newer and `npm start`. The isolated Localnet walkthrough is `npm run localnet` (see [localnet/README.md](localnet/README.md)); research procedure is in [tests/RUNBOOK.md](tests/RUNBOOK.md).
 
 ## Start here
 

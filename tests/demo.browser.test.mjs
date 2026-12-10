@@ -152,6 +152,11 @@ test('ready-made cases load and show their own outcome', { timeout: 30000 }, asy
     await page.getByText('3 rows · 3 unique · 0 duplicates').waitFor();
     await page.getByText('SHA-256 mismatch').waitFor({ state: 'detached' });
     await page.getByText('SHA-256 matches').first().waitFor();
+    const download = page.waitForEvent('download');
+    await page.getByRole('button', { name: 'Export test report' }).click();
+    const text = await readFile(await (await download).path(), 'utf8');
+    assert.match(text, /ready-made case "clean"/);
+    assert.match(text, /rows 3, repeated 0, report fingerprint mismatches 0/);
   } finally {
     await browser.close();
   }

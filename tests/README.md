@@ -1,6 +1,6 @@
 # Partner workflow tests
 
-Run the shared batch and Localnet generation tests with `npm test` (Node.js 22 or newer).
+Run the shared batch and Localnet generation tests with `npm test` (Node.js 22 or newer). `npm run lint` syntax-checks every module. For research experiments follow [RUNBOOK.md](RUNBOOK.md).
 
 To reproduce the independent browser runs locally:
 

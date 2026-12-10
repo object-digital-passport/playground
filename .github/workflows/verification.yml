@@ -37,6 +37,8 @@ jobs:
           npm ci --ignore-scripts
           node localnet/verify-inputs.mjs "$ODP_SPECIFICATIONS"
           npm ci --ignore-scripts --prefix "$ODP_SPECIFICATIONS/chain"
+      - name: Check syntax of every module
+        run: npm run lint
       - name: Run Demo and Localnet checks without transactions
         run: npm run test:localnet-preflight
       - name: Verify Demo in fresh Chromium and WebKit contexts

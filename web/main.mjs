@@ -1,5 +1,6 @@
 import { inspectBatch, prepareBatch, sha256 } from '../integrations/demo/batch.mjs';
 import { ENVIRONMENTS, ENVIRONMENT_IDS, environmentAvailability } from './environments.mjs';
+import { buildTestReport } from './report.mjs';
 import { LOCALES, STORAGE_KEY, resolveLocale, translate } from './i18n.mjs';
 
 const byId = id => document.getElementById(id);
@@ -8,6 +9,7 @@ const attachmentInput = byId('attachment');
 const sampleButton = byId('sample');
 const issueButton = byId('issue');
 const exportButton = byId('export');
+const reportButton = byId('report');
 const error = byId('error');
 const status = byId('status');
 const preview = byId('preview');
@@ -29,6 +31,7 @@ let attachment = null;
 let issued = false;
 let statusKey = 'status.initial';
 let manifest = null;
+let currentCase = null;
 
 function element(tag, value, className) {
   const node = document.createElement(tag);
@@ -78,6 +81,7 @@ function render(busy = false) {
   attachmentInput.disabled = busy || !batch;
   issueButton.disabled = busy || issued || !batch;
   exportButton.disabled = busy || !batch;
+  reportButton.disabled = busy || !batch;
   preview.hidden = !batch;
   if (!batch) {
     items.replaceChildren();
@@ -160,6 +164,7 @@ async function run(action) {
 }
 
 function resetBatch() {
+  currentCase = null;
   batch = null;
   attachment = null;
   attachmentInput.value = '';
@@ -174,6 +179,7 @@ async function localFixture(name) {
 
 async function loadCase(entry, key) {
   resetBatch();
+  currentCase = entry.id ?? null;
   batchInput.value = '';
   const [source, report] = await Promise.all([localFixture(entry.batch), localFixture(entry.report)]);
   const prepared = await prepareBatch(await source.text(), 'json');
@@ -262,6 +268,18 @@ exportButton.addEventListener('click', () => {
   link.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
   setStatus('status.exported');
+});
+
+reportButton.addEventListener('click', () => {
+  const text = buildTestReport({ caseId: currentCase, locale, result: inspectBatch(batch, { attachment, issued }),
+    issued, date: new Date().toISOString().slice(0, 10) });
+  const url = URL.createObjectURL(new Blob([text], { type: 'text/markdown' }));
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = 'odp-playground-test-report.md';
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  setStatus('status.reported');
 });
 
 applyLocale();
