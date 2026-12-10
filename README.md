@@ -10,6 +10,8 @@ This is a public repository. Partner data and credentials must never be committe
 
 ## Start here
 
+- [0.8 validation backlog](tests/0.8-validation-backlog.md) — all current technical test tracks and linked issues.
+
 - [Partner onboarding](docs/ONBOARDING.md)
 - [Network and deployment isolation](docs/ENVIRONMENTS.md)
 - [Controlled Mainnet pilots](docs/MAINNET_PILOT.md)
