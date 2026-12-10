@@ -17,59 +17,89 @@
       </nav>
     </div>
   </header>
+  <p class="env-banner"><span class="wrap">You are in the <strong>Demo</strong> environment. Everything here is simulated. Nothing is sent anywhere, nothing is written to a blockchain, and no wallet is needed.</span></p>
+
   <main class="wrap">
     <header class="intro">
-      <h1>Batch walkthrough</h1>
-      <p>Inspect a fictional batch, check its report, and simulate issuance. Your files are processed in this browser.</p>
+      <h1>Check a product batch before anything is registered</h1>
+      <p>Object Digital Passport (ODP) gives an object a public record that anyone can check. This walkthrough shows the first part of that job with made-up data: read a list of items, confirm each report file is unchanged, and preview what issuing passports would look like.</p>
     </header>
 
-    <section aria-labelledby="input-heading" class="panel">
-      <div class="section-heading">
-        <h2 id="input-heading">Batch input</h2>
-        <button id="sample" type="button">Load sample</button>
-      </div>
-      <div class="inputs">
-        <div>
-          <label for="batch">Batch file <span>CSV or JSON</span></label>
-          <input id="batch" type="file" accept=".csv,.json">
-        </div>
-        <div>
-          <label for="attachment">Evidence file <span>Optional</span></label>
-          <input id="attachment" type="file" disabled>
-        </div>
-      </div>
-      <div class="sample-links">
-        <span>Sample files</span>
-        <a href="../fixtures/demo-batch.csv" download>CSV</a>
-        <a href="../fixtures/demo-batch.json" download>JSON</a>
-        <a href="../fixtures/demo-report.txt" download>Mock report</a>
-      </div>
-      <p id="error" class="error" role="alert" hidden></p>
-    </section>
+    <div class="limits">
+      <section aria-labelledby="does-heading">
+        <h2 id="does-heading">What this shows</h2>
+        <ul>
+          <li>Whether a report file matches the fingerprint (SHA-256) written in the list.</li>
+          <li>Which rows repeat an earlier row and would be skipped.</li>
+          <li>Which stated expiry dates have already passed.</li>
+        </ul>
+      </section>
+      <section aria-labelledby="doesnt-heading">
+        <h2 id="doesnt-heading">What it cannot show</h2>
+        <ul>
+          <li>That anything was registered. The result is a simulation.</li>
+          <li>Who wrote the report, or that the physical item is genuine.</li>
+          <li>Ownership or legal compliance.</li>
+        </ul>
+      </section>
+    </div>
 
-    <p id="status" role="status" aria-live="polite">Load the sample or select a batch file.</p>
+    <ol class="steps">
+      <li class="step">
+        <section aria-labelledby="input-heading" class="panel">
+          <div class="section-heading">
+            <div>
+              <h2 id="input-heading">Load a batch</h2>
+              <p>A batch is a list of items. Each row has a serial number, a lot, an expiry date and the report that belongs to it. Start with the sample, or choose your own CSV or JSON file.</p>
+            </div>
+            <button id="sample" type="button" class="primary">Load sample</button>
+          </div>
+          <div class="inputs">
+            <div>
+              <label for="batch">Your own batch file <span>CSV or JSON</span></label>
+              <input id="batch" type="file" accept=".csv,.json">
+            </div>
+            <div>
+              <label for="attachment">Report file <span>Optional. Available after a batch is loaded</span></label>
+              <input id="attachment" type="file" disabled>
+            </div>
+          </div>
+          <div class="sample-links">
+            <span>Download the sample files to try your own changes:</span>
+            <a href="../fixtures/demo-batch.csv" download>CSV</a>
+            <a href="../fixtures/demo-batch.json" download>JSON</a>
+            <a href="../fixtures/demo-report.txt" download>Mock report</a>
+          </div>
+          <p id="error" class="error" role="alert" hidden></p>
+        </section>
+      </li>
 
-    <section id="preview" aria-labelledby="preview-heading" class="panel" hidden>
-      <div class="section-heading">
-        <div>
-          <h2 id="preview-heading">Batch preview</h2>
-          <p id="summary"></p>
-        </div>
-        <button type="button" id="issue">Simulate issuance</button>
-      </div>
-      <div class="table-wrap" tabindex="0" role="region" aria-label="Batch rows">
-        <table>
-          <thead>
-            <tr><th scope="col">Row</th><th scope="col">Serial and lot</th><th scope="col">Claimant and evidence</th><th scope="col">Issuance</th></tr>
-          </thead>
-          <tbody id="items"></tbody>
-        </table>
-      </div>
-      <div class="receipt">
-        <p>Registration and finality are unchecked. Claimant identity and physical observations are unverified.</p>
-        <button type="button" id="export">Export simulated result</button>
-      </div>
-    </section>
+      <li class="step">
+        <p id="status" role="status" aria-live="polite">Load the sample or select a batch file.</p>
+        <section id="preview" aria-labelledby="preview-heading" class="panel" hidden>
+          <div class="section-heading">
+            <div>
+              <h2 id="preview-heading">Batch preview</h2>
+              <p id="summary"></p>
+            </div>
+            <button type="button" id="issue" class="primary">Simulate issuance</button>
+          </div>
+          <p class="hint">Under <em>Report check</em>, a green match means the report you selected has exactly the fingerprint in the list. To see a mismatch, download the mock report, change one letter and select it again as the report file.</p>
+          <div class="table-wrap" tabindex="0" role="region" aria-label="Batch rows">
+            <table>
+              <thead>
+                <tr><th scope="col">Row</th><th scope="col">Item</th><th scope="col">Claimed by, and report check</th><th scope="col">Simulation</th></tr>
+              </thead>
+              <tbody id="items"></tbody>
+            </table>
+          </div>
+          <div class="receipt">
+            <p>Registration and finality are unchecked. The claimant's identity and physical observations are unverified.</p>
+            <button type="button" id="export">Export simulated result</button>
+          </div>
+        </section>
+      </li>
+    </ol>
   </main>
 </body>
 </html>
