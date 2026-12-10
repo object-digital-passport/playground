@@ -1,0 +1,25 @@
+{
+  "repository": "https://github.com/object-digital-passport/specifications.git",
+  "revision": "664455e981ccbbb62859ea5f78495fee316e32b5",
+  "abiGeneration": "0.7-redesign-8",
+  "abiDigest": "sha256:4766ec1c5b7cee39007b7bd990aefd9a751e1960c4c14c8c3467eb6b1a91144a",
+  "canonicalReleaseHash": "sha256:7392c8214e7f1258e3dc886ce89f5b5df30f65bca6d0ace2d1b7b3006ca414d7",
+  "files": {
+    "review/v07-abi8-release/release.json": "48eacdcd3157f78712218fa4a36fc9e67330204b4301fe4342cf7f426a6b1e7f",
+    "chain/deploy/scripts/release.mjs": "ae2f61c47f4fe7b9b51de660c2302d35d173252dc8b3e18e44e8520153365125",
+    "chain/tools/canonical.mjs": "6f6380a0eecba68b64f1f6011dd73703140ee2515fa4002a900ab323e3c7fdae",
+    "chain/package-lock.json": "b06309d826437e0cc10cc5045cafa4fa88939013b5e8e86f64ad95958c57c847",
+    "chain/tools/bundle.mjs": "6ef72f988c9ef7951d26a6ba235017a66c2a08a2033ab62c09d4acc59659d0d8",
+    "chain/tools/operations.mjs": "a787ae8b3a482178e6ae3b581c6e85d77145023fd8b444342bb796cc40e235de",
+    "chain/tools/passport.mjs": "ffab4a6dbaab72ee774f5944b2e7d2936681377cb029395cc6e34f8157e9e112",
+    "chain/tools/edition.mjs": "de3a962e4b7b66b4724257ff88f2b97f6f9b77518698da80cbaebff4ce188bf7",
+    "chain/tools/edition-commitment.mjs": "8d7db726beac812e23a88f521bc25f5589c4cfc9bf1e448feda801d56b9b298f",
+    "schema/passport-0.7.schema.json": "d7424f090edd21d1951a3cbe21d35435401084b234e9dd1f4858db8e80537907",
+    "schema/bundle-0.7/generation.schema.json": "907dac841a5cb9a6523d98b44e23d8b8209d0beebee4b741df696670c29f526b",
+    "schema/bundle-0.7/receipt.schema.json": "cb03733fa106e1e99ecaf73193a71f8d0b71e2e5990b7f8b7779a77434c5520d",
+    "schema/bundle-0.7/manifest.schema.json": "7ab8527ecf67a7e0b361958a29a154c04014d307696e3bb5cf266b0c2522cf7b",
+    "chain/deploy/scripts/deploy-generation.mjs": "648743bdd2d0c80174fe81ca4eff39004ac115bb30936f131e5d7f5e83aebb18",
+    "chain/deploy/scripts/spend-policy.mjs": "3dbfec58adbff1041c0a47dd3819d89f845d5370a49ae28dee4f4fa027c559bb",
+    "chain/deploy/scripts/finality.mjs": "b9ca262b2214ef273bb479329041739535c1b32e41dba6cd82459b1485cb2cdb"
+  }
+}

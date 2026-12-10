@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'">
+  <title>Issuance review · ODP Playground</title>
+  <link rel="stylesheet" href="/web/style.css">
+  <script type="module" src="/web/issuance.mjs"></script>
+</head>
+<body>
+  <header class="top">
+    <div class="wrap top-inner">
+      <span class="brand">ODP <span>Playground</span></span>
+      <span class="environment">Localnet</span>
+    </div>
+  </header>
+  <main class="wrap">
+    <header class="intro">
+      <h1>Issuance review</h1>
+      <p>Prepare an unsigned issuance plan or open a saved plan to check row status and estimate gas.</p>
+    </header>
+    <details class="panel">
+      <summary>Prepare an issuance plan</summary>
+      <form id="prepare-form">
+        <fieldset id="prepare-fields">
+          <legend>Localnet issuance files</legend>
+          <div class="inputs">
+            <div><label for="prepare-context">Localnet context JSON</label>
+              <input id="prepare-context" type="file" accept=".json,application/json" required></div>
+            <div><label for="prepare-batch">Batch CSV or JSON</label>
+              <input id="prepare-batch" type="file" accept=".csv,.json,text/csv,application/json" required></div>
+            <div><label for="prepare-report">Report attachment</label>
+              <input id="prepare-report" type="file" required></div>
+          </div>
+          <button type="submit">Prepare plan</button>
+          <button type="button" id="export-plan" hidden>Export saved plan JSON</button>
+        </fieldset>
+        <p id="prepare-status" role="status" aria-live="polite"></p>
+      </form>
+    </details>
+    <section class="panel">
+      <label for="plan">Saved issuance plan <span>JSON</span></label>
+      <input id="plan" type="file" accept=".json,application/json">
+      <p id="error" class="error" role="alert" hidden></p>
+    </section>
+    <p id="status" role="status" aria-live="polite"></p>
+    <section id="preview" class="panel" aria-labelledby="preview-heading" hidden>
+      <div class="section-heading">
+        <h2 id="preview-heading">Reviewed rows</h2>
+        <button type="button" id="export">Export preview JSON</button>
+      </div>
+      <p id="identity" class="row-note"></p>
+      <div class="table-wrap" tabindex="0" role="region" aria-label="Reviewed issuance rows">
+        <table>
+          <thead>
+            <tr><th scope="col">Row</th><th scope="col">Status</th><th scope="col">Gas estimate</th><th scope="col">Public mint</th></tr>
+          </thead>
+          <tbody id="items"></tbody>
+        </table>
+      </div>
+      <div class="receipt"><p>Gas is estimated independently for each row at the displayed block.</p></div>
+    </section>
+    <section id="receipt-panel" class="panel partner-receipt" aria-labelledby="receipt-heading" hidden>
+      <h2 id="receipt-heading">Verify mint receipt</h2>
+      <form id="receipt-form">
+        <div class="inputs">
+          <div>
+            <label for="receipt-row">Issuance row</label>
+            <select id="receipt-row"></select>
+          </div>
+          <div>
+            <label for="transaction-hash">Transaction hash</label>
+            <input id="transaction-hash" type="text" required pattern="0x[0-9a-fA-F]{64}"
+                   maxlength="66" spellcheck="false" autocapitalize="off">
+          </div>
+        </div>
+        <button type="submit" id="verify-receipt">Verify receipt</button>
+        <button type="button" id="export-receipt" hidden>Export receipt JSON</button>
+        <p id="receipt-status" role="status" aria-live="polite"></p>
+      </form>
+    </section>
+  </main>
+</body>
+</html>

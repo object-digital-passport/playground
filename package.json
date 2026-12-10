@@ -1,0 +1,23 @@
+{
+  "name": "odp-playground",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "test": "node --test tests/demo.test.mjs tests/localnet-generation.test.mjs tests/localnet-issue-demo.test.mjs",
+    "test:browser": "node --test tests/demo.browser.test.mjs",
+    "start": "node web/serve.mjs",
+    "test:localnet-rpc": "node --test tests/localnet-rpc.test.mjs",
+    "test:localnet-archive": "node --test tests/localnet-archive.test.mjs",
+    "test:localnet-issuance": "node --test tests/localnet-issuance.test.mjs",
+    "test:localnet-start": "node --test tests/localnet-start.test.mjs",
+    "test:localnet-preflight": "npm test && npm run test:localnet-start && npm run test:localnet-issuance && npm run test:localnet-rpc && npm run test:localnet-archive && npm run test:batch-models && npm run test:amoy-review",
+    "test:batch-models": "node --test tests/batch-models.test.mjs",
+    "test:amoy-review": "node --test tests/amoy-review.test.mjs"
+  },
+  "devDependencies": {
+    "playwright": "1.62.1"
+  }
+}

@@ -6,12 +6,12 @@
 
 A partner-facing sandbox for exploring how Object Digital Passport can fit real-world workflows: brands, universities, repair services, artists, museums and other organizations.
 
-This is a public repository. Partner data and credentials must never be committed. This starter is documentation, synthetic fixtures and pilot templates, not a deployed service. There are no live contracts, partner accounts or automatic Mainnet transactions.
+This is a public repository. Partner data and credentials must never be committed. Run the wallet-free batch demo locally with Node.js 22 or newer and `npm start`.
 
 ## Start here
 
+- [Wallet-free batch walkthrough](web/README.md)
 - [0.8 validation backlog](tests/0.8-validation-backlog.md) — all current technical test tracks and linked issues.
-
 - [Partner onboarding](docs/ONBOARDING.md)
 - [Network and deployment isolation](docs/ENVIRONMENTS.md)
 - [Controlled Mainnet pilots](docs/MAINNET_PILOT.md)

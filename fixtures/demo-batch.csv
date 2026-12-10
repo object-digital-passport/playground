@@ -1,0 +1,4 @@
+scenarioVersion,issuer,lot,serial,expiry,claimant,document,sha256
+1,example-manufacturer,DEMO-042,0001,2030-06-30,Example Batch Lab (fictional),demo-report.txt,6a251fc0ece2fc7c2e214d9b383b887d673e72af3d5eb6d495c112944df46ad9
+1,example-manufacturer,DEMO-042,0002,2030-06-30,Example Batch Lab (fictional),demo-report.txt,6a251fc0ece2fc7c2e214d9b383b887d673e72af3d5eb6d495c112944df46ad9
+1,example-manufacturer,DEMO-042,0001,2030-06-30,Example Batch Lab (fictional),demo-report.txt,6a251fc0ece2fc7c2e214d9b383b887d673e72af3d5eb6d495c112944df46ad9

@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'">
+  <title>Batch walkthrough · ODP Playground</title>
+  <link rel="stylesheet" href="./style.css">
+  <script type="module" src="./main.mjs"></script>
+</head>
+<body>
+  <header class="top">
+    <div class="wrap top-inner">
+      <span class="brand">ODP <span>Playground</span></span>
+      <span class="environment">Demo · Simulated</span>
+    </div>
+  </header>
+  <main class="wrap">
+    <header class="intro">
+      <h1>Batch walkthrough</h1>
+      <p>Inspect a fictional batch, check its report, and simulate issuance. Your files are processed in this browser.</p>
+    </header>
+
+    <section aria-labelledby="input-heading" class="panel">
+      <div class="section-heading">
+        <h2 id="input-heading">Batch input</h2>
+        <button id="sample" type="button">Load sample</button>
+      </div>
+      <div class="inputs">
+        <div>
+          <label for="batch">Batch file <span>CSV or JSON</span></label>
+          <input id="batch" type="file" accept=".csv,.json">
+        </div>
+        <div>
+          <label for="attachment">Evidence file <span>Optional</span></label>
+          <input id="attachment" type="file" disabled>
+        </div>
+      </div>
+      <div class="sample-links">
+        <span>Sample files</span>
+        <a href="../fixtures/demo-batch.csv" download>CSV</a>
+        <a href="../fixtures/demo-batch.json" download>JSON</a>
+        <a href="../fixtures/demo-report.txt" download>Mock report</a>
+      </div>
+      <p id="error" class="error" role="alert" hidden></p>
+    </section>
+
+    <p id="status" role="status" aria-live="polite">Load the sample or select a batch file.</p>
+
+    <section id="preview" aria-labelledby="preview-heading" class="panel" hidden>
+      <div class="section-heading">
+        <div>
+          <h2 id="preview-heading">Batch preview</h2>
+          <p id="summary"></p>
+        </div>
+        <button type="button" id="issue">Simulate issuance</button>
+      </div>
+      <div class="table-wrap" tabindex="0" role="region" aria-label="Batch rows">
+        <table>
+          <thead>
+            <tr><th scope="col">Row</th><th scope="col">Serial and lot</th><th scope="col">Claimant and evidence</th><th scope="col">Issuance</th></tr>
+          </thead>
+          <tbody id="items"></tbody>
+        </table>
+      </div>
+      <div class="receipt">
+        <p>Registration and finality are unchecked. Claimant identity and physical observations are unverified.</p>
+        <button type="button" id="export">Export simulated result</button>
+      </div>
+    </section>
+  </main>
+</body>
+</html>
