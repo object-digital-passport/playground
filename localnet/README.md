@@ -12,6 +12,16 @@ The preflight checks exact on-disk SHA-256 values against [the lock](specificati
 
 This command reads local files and Git metadata. Starting the isolated network, verification, offline preparation and archive handling have separate commands.
 
+## One command
+
+With the pinned checkout prepared as above (`specifications-reference/` next to `package.json`, ignored by Git):
+
+```sh
+npm run localnet
+```
+
+It starts a fresh isolated chain, deploys the ten ABI8 contracts, mints the two synthetic passports, verifies them and serves the review page at `http://127.0.0.1:4180/issuance`. Ctrl-C stops everything. Evidence lands in `local-data/run-<timestamp>/`.
+
 ## Start a fresh, read-only Localnet
 
 After installing dependencies in the pinned Specifications checkout, start an isolated Hardhat network:

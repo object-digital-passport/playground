@@ -9,6 +9,7 @@
     "test": "node --test tests/demo.test.mjs tests/environments.test.mjs tests/i18n.test.mjs tests/localnet-generation.test.mjs tests/localnet-issue-demo.test.mjs",
     "test:browser": "node --test tests/demo.browser.test.mjs",
     "start": "node web/serve.mjs",
+    "localnet": "node localnet/run.mjs",
     "test:localnet-rpc": "node --test tests/localnet-rpc.test.mjs",
     "test:localnet-archive": "node --test tests/localnet-archive.test.mjs",
     "test:localnet-issuance": "node --test tests/localnet-issuance.test.mjs",
