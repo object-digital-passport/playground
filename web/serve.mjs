@@ -6,6 +6,8 @@ const assets = new Map([
   ['/web/index.html', 'text/html'],
   ['/web/main.mjs', 'text/javascript'],
   ['/web/style.css', 'text/css'],
+  ['/web/environments.mjs', 'text/javascript'],
+  ['/deployments/manifest.json', 'application/json'],
   ['/integrations/demo/batch.mjs', 'text/javascript'],
   ['/fixtures/demo-batch.csv', 'text/csv'],
   ['/fixtures/demo-batch.json', 'application/json'],

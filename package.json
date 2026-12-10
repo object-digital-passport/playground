@@ -6,7 +6,7 @@
     "node": ">=22"
   },
   "scripts": {
-    "test": "node --test tests/demo.test.mjs tests/localnet-generation.test.mjs tests/localnet-issue-demo.test.mjs",
+    "test": "node --test tests/demo.test.mjs tests/environments.test.mjs tests/localnet-generation.test.mjs tests/localnet-issue-demo.test.mjs",
     "test:browser": "node --test tests/demo.browser.test.mjs",
     "start": "node web/serve.mjs",
     "test:localnet-rpc": "node --test tests/localnet-rpc.test.mjs",

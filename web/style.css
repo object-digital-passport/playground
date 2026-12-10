@@ -103,3 +103,7 @@ code { overflow-wrap: anywhere; }
 #receipt-status { margin-top: .65rem; overflow-wrap: anywhere; }
 
 #prepare-fields { border: 0; margin: 1rem 0 0; min-inline-size: 0; padding: 0; }
+
+.environments { display: flex; gap: .4rem; flex-wrap: wrap; }
+.environment.off { background: transparent; color: #b7c9bf; text-decoration: none; }
+.environment.off[aria-disabled] { opacity: .6; }

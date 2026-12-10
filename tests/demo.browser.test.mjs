@@ -60,6 +60,11 @@ for (const { engine, format, width, name, path, rows } of [
 
         await page.clock.setFixedTime(new Date('2030-07-01T00:00:00Z'));
         await page.goto(origin);
+        await page.getByText('Simulated · not registered on any chain').waitFor();
+        for (const name of ['Polygon Amoy', 'Mainnet Pilot']) {
+          assert.equal(await page.getByText(name, { exact: true }).getAttribute('aria-disabled'), 'true');
+        }
+        assert.match(await page.getByRole('link', { name: 'Localnet' }).getAttribute('href'), /^http:\/\/127\.0\.0\.1:4180\//);
         await page.getByRole('button', { name: 'Load sample' }).click();
         await page.getByText('Sample batch and mock report loaded.').waitFor();
         await page.getByText('SHA-256 matches', { exact: true }).first().waitFor();

@@ -1,4 +1,5 @@
 import { inspectBatch, prepareBatch, sha256 } from '../integrations/demo/batch.mjs';
+import { ENVIRONMENTS, ENVIRONMENT_IDS, environmentAvailability, provenanceLabel } from './environments.mjs';
 
 const byId = id => document.getElementById(id);
 const batchInput = byId('batch');
@@ -163,3 +164,38 @@ exportButton.addEventListener('click', () => {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
   status.textContent = 'Simulated result exported.';
 });
+
+// Demo is the only environment this page serves. The others are links or disabled, never silent switches.
+const localnetReview = 'http://127.0.0.1:4180/issuance';
+
+async function renderEnvironments() {
+  const nav = byId('environments');
+  try {
+    const response = await fetch(new URL('../deployments/manifest.json', import.meta.url));
+    if (!response.ok) throw new Error('manifest unavailable');
+    const manifest = await response.json();
+    const items = ENVIRONMENT_IDS.map(id => {
+      const { label } = ENVIRONMENTS[id];
+      const { available, reason } = environmentAvailability(id, manifest);
+      if (id === 'demo') return element('span', provenanceLabel('demo'), 'environment');
+      const node = document.createElement(available && id === 'localnet' ? 'a' : 'span');
+      node.textContent = label;
+      node.className = 'environment off';
+      if (node.tagName === 'A') {
+        node.href = localnetReview;
+        node.title = 'Opens the Localnet issuance review. Requires the local Localnet server.';
+      } else {
+        node.setAttribute('aria-disabled', 'true');
+        node.title = available ? 'Not available in this page.' : reason;
+      }
+      return node;
+    });
+    nav.replaceChildren(...items);
+    items[0].setAttribute('aria-current', 'page');
+  } catch {
+    // An unreadable or invalid manifest leaves only Demo, which writes nothing.
+    nav.replaceChildren(element('span', provenanceLabel('demo'), 'environment'));
+  }
+}
+
+renderEnvironments();
