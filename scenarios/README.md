@@ -11,4 +11,5 @@ All scenarios are proposed pilot scripts, not implemented capabilities.
 - [Industry](industry/README.md) — Service and inspection records.
 - [Digital objects](digital-objects/README.md) — File integrity and creator declarations.
 - [Private NFC seal (.odpseal)](private-nfc/README.md) — proposed owner-held AES credential, encrypted companion and TagTamper hardware validation.
+- [Chain abstraction](chain-abstraction/README.md) — proposed Localnet/Amoy tests for one profile, multiple wallet credentials and optional sponsored fees.
 - [Custom](custom/README.md) — propose a new workflow.
