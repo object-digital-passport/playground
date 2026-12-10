@@ -2,6 +2,8 @@
 
 <p align="center"><img src="https://raw.githubusercontent.com/object-digital-passport/design-kit/a72e506b0c89c1cbc6474db59439c172b122c91d/brand/odp-mark-black.png" width="180" alt="ODP — original white mark on black"></p>
 
+**🇬🇧 English** · [🇷🇺 Русский](README.ru.md)
+
 [Explore scenarios](scenarios/README.md) · [Partner onboarding](docs/ONBOARDING.md) · [ODP overview](https://github.com/object-digital-passport)
 
 A partner-facing sandbox for exploring how Object Digital Passport can fit real-world workflows: brands, universities, repair services, artists, museums and other organizations.
