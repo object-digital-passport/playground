@@ -48,7 +48,7 @@ export function checkProfiles(f) {
   only("submit-onchain-concern", "PM");
   only("create-service-job", "S");
   only("create-shipment", "D");
-  if (caps["register-unique-passports"]?.includes("H")) e.push("H must not register passports by default");
+  only("register-unique-passports", "CBPM");
   return e;
 }
 
@@ -69,8 +69,8 @@ function selfTest(sample, manifest, profiles) {
   q.capabilities["submit-onchain-concern"] = "CBPMHSD";
   expectFail("concern for all", checkProfiles(q));
   const r = clone(profiles);
-  r.capabilities["register-unique-passports"] = "CBPMH";
-  expectFail("H registers", checkProfiles(r));
+  r.capabilities["register-unique-passports"] = "CBPMS";
+  expectFail("S registers", checkProfiles(r));
   return bad;
 }
 
