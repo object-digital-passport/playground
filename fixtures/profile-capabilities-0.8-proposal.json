@@ -1,0 +1,53 @@
+{
+  "fixture": "synthetic-demo-only",
+  "status": "proposal",
+  "note": "PROPOSAL ONLY, not normative: transcribed from the 0.8 profile-prefix proposal. Nothing here is accepted, implemented or deployed.",
+  "source": {
+    "repository": "object-digital-passport/specifications",
+    "branch": "development/0.8",
+    "path": "docs/proposals/0.8-profile-prefixes.md",
+    "commit": "bb72d293977c6d606f83b4a1df8dfee3c03aa2d0"
+  },
+  "prefixes": {
+    "C": "Creator",
+    "B": "Brand",
+    "P": "Professional",
+    "M": "Management",
+    "H": "Holder",
+    "S": "Service",
+    "D": "Distribution"
+  },
+  "capabilities": {
+    "register-unique-passports": "CBPM",
+    "register-editions-and-units": "B",
+    "register-production-batches": "B",
+    "correct-own-passport": "CBPM",
+    "revoke-own-passport": "CBPM",
+    "finalize-own-passport-for-print": "CBPM",
+    "declare-own-authorship": "CBPMHSD",
+    "anchor-external-document-hash": "CBPMHSD",
+    "withdraw-own-statements": "CBPMHSD",
+    "submit-onchain-concern": "PM",
+    "reply-to-concern": "CBPMHSD",
+    "local-offchain-reporting": "CBPMHSD",
+    "expert-assessment": "P",
+    "archive-collection-assessment": "M",
+    "create-collection": "M",
+    "append-collection-membership": "M",
+    "declare-receipt-or-handover": "CBPMHSD",
+    "confirm-receipt-or-transfer": "CBPMHSD",
+    "authorize-service": "CBPMHSD",
+    "record-own-loss-or-damage": "CBPMHSD",
+    "create-service-job": "S",
+    "append-service-work-evidence": "S",
+    "submit-service-report": "S",
+    "confirm-own-service-order": "CBPMHSD",
+    "create-shipment": "D",
+    "append-logistics-events": "D",
+    "submit-logistics-report": "D",
+    "set-directory-domain": "BPMSD",
+    "affiliate-parent-child-profiles": "BPMSD",
+    "delegate-bounded-actions": "CBPMHSD",
+    "rotate-authorization-keys": "CBPMHSD"
+  }
+}
