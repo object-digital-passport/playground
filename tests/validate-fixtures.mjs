@@ -1,0 +1,90 @@
+// Local structural check of playground JSON. No dependencies: node tests/validate-fixtures.mjs
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+
+const load = (p) => JSON.parse(readFileSync(fileURLToPath(new URL(`../${p}`, import.meta.url)), "utf8"));
+const isStr = (v) => typeof v === "string" && v.trim() !== "";
+const ADDR = /^0x[0-9a-fA-F]{40}$/;
+
+export function checkSample(o) {
+  const e = [];
+  if (o.fixture !== "synthetic-demo-only") e.push("fixture must be synthetic-demo-only");
+  if (o.registered !== false) e.push("registered must be false");
+  for (const k of ["title", "description", "serial"]) if (!isStr(o.object?.[k])) e.push(`object.${k} required`);
+  if (!Array.isArray(o.evidence)) e.push("evidence must be an array");
+  return e;
+}
+
+export function checkManifest(m) {
+  const e = [];
+  if (m.schemaVersion !== 1) e.push("schemaVersion must be 1");
+  if (m.mainnetEnabled !== false) e.push("mainnetEnabled must be false");
+  if (!Array.isArray(m.deployments)) return [...e, "deployments must be an array"];
+  m.deployments.forEach((d, i) => {
+    // AGENTS.md: pin protocol commit, chain ID, registry. Mainnet needs an approved pilot.
+    if (!/^[0-9a-f]{40}$/.test(d.sourceCommit ?? "")) e.push(`deployments[${i}].sourceCommit must be a 40-hex commit`);
+    if (!Number.isInteger(d.chainId) || d.chainId === 137) e.push(`deployments[${i}].chainId must be an integer, not Mainnet`);
+    if (!ADDR.test(d.registry ?? "")) e.push(`deployments[${i}].registry must be an address`);
+  });
+  return e;
+}
+
+// Values come only from the proposal fixture; this checks shape and the proposal's stated invariants.
+export function checkProfiles(f) {
+  const e = [];
+  if (f.fixture !== "synthetic-demo-only") e.push("fixture must be synthetic-demo-only");
+  if (f.status !== "proposal") e.push("status must stay proposal until a maintainer decision");
+  if (!/^[0-9a-f]{40}$/.test(f.source?.commit ?? "")) e.push("source.commit must be a 40-hex commit");
+  const keys = Object.keys(f.prefixes ?? {});
+  if (keys.join("") !== "CBPMHSD") e.push("prefixes must be exactly C,B,P,M,H,S,D");
+  const caps = f.capabilities ?? {};
+  for (const [name, who] of Object.entries(caps)) {
+    if (!/^[A-Z]+$/.test(who) || new Set(who).size !== who.length || [...who].some((c) => !keys.includes(c)))
+      e.push(`${name}: invalid prefix set "${who}"`);
+  }
+  const only = (name, who) => caps[name] === who || e.push(`${name} must be ${who} (proposal text)`);
+  only("register-editions-and-units", "B");
+  only("register-production-batches", "B");
+  only("submit-onchain-concern", "PM");
+  only("create-service-job", "S");
+  only("create-shipment", "D");
+  if (caps["register-unique-passports"]?.includes("H")) e.push("H must not register passports by default");
+  return e;
+}
+
+const clone = (o) => structuredClone(o);
+
+// Negative self-checks: each mutation must be rejected.
+function selfTest(sample, manifest, profiles) {
+  const bad = [];
+  const expectFail = (label, errs) => errs.length || bad.push(label);
+  expectFail("registered:true", checkSample({ ...clone(sample), registered: true }));
+  expectFail("mainnetEnabled:true", checkManifest({ ...clone(manifest), mainnetEnabled: true }));
+  expectFail("unpinned deployment", checkManifest({ ...clone(manifest), deployments: [{ chainId: 80002 }] }));
+  expectFail("mainnet chainId", checkManifest({ ...clone(manifest), deployments: [{ sourceCommit: "a".repeat(40), chainId: 137, registry: "0x" + "1".repeat(40) }] }));
+  const p = clone(profiles);
+  p.status = "normative";
+  expectFail("status normative", checkProfiles(p));
+  const q = clone(profiles);
+  q.capabilities["submit-onchain-concern"] = "CBPMHSD";
+  expectFail("concern for all", checkProfiles(q));
+  const r = clone(profiles);
+  r.capabilities["register-unique-passports"] = "CBPMH";
+  expectFail("H registers", checkProfiles(r));
+  return bad;
+}
+
+const sample = load("fixtures/sample-object.json");
+const manifest = load("deployments/manifest.json");
+const profiles = load("fixtures/profile-capabilities-0.8-proposal.json");
+const errors = [
+  ...checkSample(sample).map((m) => `sample-object.json: ${m}`),
+  ...checkManifest(manifest).map((m) => `manifest.json: ${m}`),
+  ...checkProfiles(profiles).map((m) => `profile-capabilities-0.8-proposal.json: ${m}`),
+  ...selfTest(sample, manifest, profiles).map((m) => `self-test: validator accepted bad input (${m})`),
+];
+if (errors.length) {
+  console.error(errors.join("\n"));
+  process.exit(1);
+}
+console.log("ok: sample-object, manifest, 0.8 profile proposal fixture");
