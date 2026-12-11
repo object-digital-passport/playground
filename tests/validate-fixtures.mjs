@@ -5,6 +5,7 @@ import { fileURLToPath } from "node:url";
 const load = (p) => JSON.parse(readFileSync(fileURLToPath(new URL(`../${p}`, import.meta.url)), "utf8"));
 const isStr = (v) => typeof v === "string" && v.trim() !== "";
 const ADDR = /^0x[0-9a-fA-F]{40}$/;
+const HASH = /^0x[0-9a-fA-F]{64}$/;
 
 export function checkSample(o) {
   const e = [];
@@ -25,6 +26,12 @@ export function checkManifest(m) {
     if (!/^[0-9a-f]{40}$/.test(d.sourceCommit ?? "")) e.push(`deployments[${i}].sourceCommit must be a 40-hex commit`);
     if (!Number.isInteger(d.chainId) || d.chainId === 137) e.push(`deployments[${i}].chainId must be an integer, not Mainnet`);
     if (!ADDR.test(d.registry ?? "")) e.push(`deployments[${i}].registry must be an address`);
+    // Field names follow deployments/README.md (chain ID, generation, core/satellite addresses, ABI hash, code hashes).
+    if (!["demo", "localnet", "amoy", "experimental-mainnet"].includes(d.environment)) e.push(`deployments[${i}].environment must be demo|localnet|amoy|experimental-mainnet`);
+    if (!isStr(d.generation)) e.push(`deployments[${i}].generation required`);
+    if (!Array.isArray(d.satellites) || !d.satellites.length || !d.satellites.every((a) => ADDR.test(a))) e.push(`deployments[${i}].satellites must be a non-empty address array`);
+    if (!HASH.test(d.abiHash ?? "")) e.push(`deployments[${i}].abiHash must be a 32-byte hex hash`);
+    if (!Array.isArray(d.codeHashes) || !d.codeHashes.length || !d.codeHashes.every((h) => HASH.test(h))) e.push(`deployments[${i}].codeHashes must be a non-empty hash array`);
   });
   return e;
 }
@@ -62,6 +69,10 @@ function selfTest(sample, manifest, profiles) {
   expectFail("mainnetEnabled:true", checkManifest({ ...clone(manifest), mainnetEnabled: true }));
   expectFail("unpinned deployment", checkManifest({ ...clone(manifest), deployments: [{ chainId: 80002 }] }));
   expectFail("mainnet chainId", checkManifest({ ...clone(manifest), deployments: [{ sourceCommit: "a".repeat(40), chainId: 137, registry: "0x" + "1".repeat(40) }] }));
+  const a = "0x" + "1".repeat(40), h = "0x" + "2".repeat(64);
+  const full = { environment: "localnet", generation: "0.8-exp", sourceCommit: "a".repeat(40), chainId: 31337, registry: a, satellites: [a], abiHash: h, codeHashes: [h] };
+  if (checkManifest({ ...clone(manifest), deployments: [full] }).length) bad.push("complete deployment rejected");
+  expectFail("incomplete localnet", checkManifest({ ...clone(manifest), deployments: [{ chainId: 31337, sourceCommit: full.sourceCommit, registry: a }] }));
   const p = clone(profiles);
   p.status = "normative";
   expectFail("status normative", checkProfiles(p));
