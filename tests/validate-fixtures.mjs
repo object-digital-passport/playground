@@ -27,7 +27,9 @@ export function checkManifest(m) {
     if (!Number.isInteger(d.chainId) || d.chainId === 137) e.push(`deployments[${i}].chainId must be an integer, not Mainnet`);
     if (!ADDR.test(d.registry ?? "")) e.push(`deployments[${i}].registry must be an address`);
     // Field names follow deployments/README.md (chain ID, generation, core/satellite addresses, ABI hash, code hashes).
-    if (!["demo", "localnet", "amoy", "experimental-mainnet"].includes(d.environment)) e.push(`deployments[${i}].environment must be demo|localnet|amoy|experimental-mainnet`);
+    // docs/ENVIRONMENTS.md: Amoy is 80002; Mainnet (137) stays disabled, so no mainnet environment is accepted.
+    if (!["demo", "localnet", "amoy"].includes(d.environment)) e.push(`deployments[${i}].environment must be demo|localnet|amoy`);
+    else if ((d.environment === "amoy") !== (d.chainId === 80002)) e.push(`deployments[${i}]: chainId 80002 must pair with environment amoy, and only with it`);
     if (!isStr(d.generation)) e.push(`deployments[${i}].generation required`);
     if (!Array.isArray(d.satellites) || !d.satellites.length || !d.satellites.every((a) => ADDR.test(a))) e.push(`deployments[${i}].satellites must be a non-empty address array`);
     if (!HASH.test(d.abiHash ?? "")) e.push(`deployments[${i}].abiHash must be a 32-byte hex hash`);
@@ -77,6 +79,8 @@ function selfTest(sample, manifest, profiles) {
   const m = clone(profiles);
   delete m.capabilities["register-unique-passports"];
   expectFail("missing register row", checkProfiles(m));
+  expectFail("amoy label on local chain", checkManifest({ ...clone(manifest), deployments: [{ ...full, environment: "amoy" }] }));
+  expectFail("local label on amoy chain", checkManifest({ ...clone(manifest), deployments: [{ ...full, chainId: 80002 }] }));
   const p = clone(profiles);
   p.status = "normative";
   expectFail("status normative", checkProfiles(p));
