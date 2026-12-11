@@ -29,11 +29,25 @@ export function checkManifest(m) {
     // Field names follow deployments/README.md (chain ID, generation, core/satellite addresses, ABI hash, code hashes).
     // docs/ENVIRONMENTS.md: Amoy is 80002; Mainnet (137) stays disabled, so no mainnet environment is accepted.
     if (!["demo", "localnet", "amoy"].includes(d.environment)) e.push(`deployments[${i}].environment must be demo|localnet|amoy`);
-    else if ((d.environment === "amoy") !== (d.chainId === 80002)) e.push(`deployments[${i}]: chainId 80002 must pair with environment amoy, and only with it`);
+    else if (d.environment === "amoy" ? d.chainId !== 80002 : d.environment === "localnet" ? d.chainId !== 31337 : [80002, 137].includes(d.chainId))
+      e.push(`deployments[${i}]: environment and chainId must match (amoy=80002, localnet=31337; demo uses neither 80002 nor 137)`);
     if (!isStr(d.generation)) e.push(`deployments[${i}].generation required`);
-    if (!Array.isArray(d.satellites) || !d.satellites.length || !d.satellites.every((a) => ADDR.test(a))) e.push(`deployments[${i}].satellites must be a non-empty address array`);
+    // README: no private keys or provider tokens, so only documented fields are allowed.
+    const extra = Object.keys(d).filter((k) => !["environment", "generation", "chainId", "sourceCommit", "registry", "satellites", "abiHash", "codeHashes"].includes(k));
+    if (extra.length) e.push(`deployments[${i}]: unknown fields ${extra.join(",")}`);
+    const sats = d.satellites;
+    const addrs = [d.registry, ...(Array.isArray(sats) ? sats : [])].map((a) => String(a).toLowerCase());
+    if (!Array.isArray(sats) || !sats.length || !sats.every((a) => ADDR.test(a))) e.push(`deployments[${i}].satellites must be a non-empty address array`);
+    else if (new Set(addrs).size !== addrs.length) e.push(`deployments[${i}]: registry and satellites must be distinct addresses`);
     if (!HASH.test(d.abiHash ?? "")) e.push(`deployments[${i}].abiHash must be a 32-byte hex hash`);
-    if (!Array.isArray(d.codeHashes) || !d.codeHashes.length || !d.codeHashes.every((h) => HASH.test(h))) e.push(`deployments[${i}].codeHashes must be a non-empty hash array`);
+    // codeHashes maps each contract address (registry + every satellite) to exactly one runtime code hash.
+    const ch = d.codeHashes;
+    if (!ch || typeof ch !== "object" || Array.isArray(ch)) e.push(`deployments[${i}].codeHashes must be an address-to-hash object`);
+    else {
+      const keys = Object.keys(ch).map((k) => k.toLowerCase());
+      if (keys.length !== addrs.length || !addrs.every((a) => keys.includes(a)) || !Object.values(ch).every((h) => HASH.test(h)))
+        e.push(`deployments[${i}].codeHashes needs exactly one 32-byte hash for the registry and each satellite`);
+    }
   });
   return e;
 }
@@ -71,8 +85,8 @@ function selfTest(sample, manifest, profiles) {
   expectFail("mainnetEnabled:true", checkManifest({ ...clone(manifest), mainnetEnabled: true }));
   expectFail("unpinned deployment", checkManifest({ ...clone(manifest), deployments: [{ chainId: 80002 }] }));
   expectFail("mainnet chainId", checkManifest({ ...clone(manifest), deployments: [{ sourceCommit: "a".repeat(40), chainId: 137, registry: "0x" + "1".repeat(40) }] }));
-  const a = "0x" + "1".repeat(40), h = "0x" + "2".repeat(64);
-  const full = { environment: "localnet", generation: "0.8-exp", sourceCommit: "a".repeat(40), chainId: 31337, registry: a, satellites: [a], abiHash: h, codeHashes: [h] };
+  const a = "0x" + "1".repeat(40), b = "0x" + "3".repeat(40), h = "0x" + "2".repeat(64);
+  const full = { environment: "localnet", generation: "0.8-exp", sourceCommit: "a".repeat(40), chainId: 31337, registry: a, satellites: [b], abiHash: h, codeHashes: { [a]: h, [b]: h } };
   if (checkManifest({ ...clone(manifest), deployments: [full] }).length) bad.push("complete deployment rejected");
   expectFail("incomplete localnet", checkManifest({ ...clone(manifest), deployments: [{ chainId: 31337, sourceCommit: full.sourceCommit, registry: a }] }));
   expectFail("chainId-only deployment", checkManifest({ ...clone(manifest), deployments: [{ chainId: 31337 }] }));
@@ -81,6 +95,15 @@ function selfTest(sample, manifest, profiles) {
   expectFail("missing register row", checkProfiles(m));
   expectFail("amoy label on local chain", checkManifest({ ...clone(manifest), deployments: [{ ...full, environment: "amoy" }] }));
   expectFail("local label on amoy chain", checkManifest({ ...clone(manifest), deployments: [{ ...full, chainId: 80002 }] }));
+  const dep = (o) => checkManifest({ ...clone(manifest), deployments: [{ ...full, ...o }] });
+  expectFail("missing satellite hash", dep({ codeHashes: { [a]: h } }));
+  expectFail("missing registry hash", dep({ codeHashes: { [b]: h } }));
+  expectFail("extra code hash", dep({ codeHashes: { [a]: h, [b]: h, ["0x" + "4".repeat(40)]: h } }));
+  expectFail("hash array", dep({ codeHashes: [h, h] }));
+  expectFail("bad hash", dep({ codeHashes: { [a]: h, [b]: "0x12" } }));
+  expectFail("satellite equals registry", dep({ satellites: [a], codeHashes: { [a]: h } }));
+  expectFail("secret-like extra field", dep({ privateKey: "x" }));
+  expectFail("localnet on wrong chain", dep({ chainId: 1 }));
   const p = clone(profiles);
   p.status = "normative";
   expectFail("status normative", checkProfiles(p));
