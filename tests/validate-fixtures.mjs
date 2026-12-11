@@ -73,6 +73,10 @@ function selfTest(sample, manifest, profiles) {
   const full = { environment: "localnet", generation: "0.8-exp", sourceCommit: "a".repeat(40), chainId: 31337, registry: a, satellites: [a], abiHash: h, codeHashes: [h] };
   if (checkManifest({ ...clone(manifest), deployments: [full] }).length) bad.push("complete deployment rejected");
   expectFail("incomplete localnet", checkManifest({ ...clone(manifest), deployments: [{ chainId: 31337, sourceCommit: full.sourceCommit, registry: a }] }));
+  expectFail("chainId-only deployment", checkManifest({ ...clone(manifest), deployments: [{ chainId: 31337 }] }));
+  const m = clone(profiles);
+  delete m.capabilities["register-unique-passports"];
+  expectFail("missing register row", checkProfiles(m));
   const p = clone(profiles);
   p.status = "normative";
   expectFail("status normative", checkProfiles(p));
