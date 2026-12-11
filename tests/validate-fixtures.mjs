@@ -3,6 +3,8 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
 const load = (p) => JSON.parse(readFileSync(fileURLToPath(new URL(`../${p}`, import.meta.url)), "utf8"));
+// RegExp.test coerces arrays to strings, so require a real string first.
+const is = (re, v) => typeof v === "string" && re.test(v);
 const isStr = (v) => typeof v === "string" && v.trim() !== "";
 const ADDR = /^0x[0-9a-fA-F]{40}$/;
 const HASH = /^0x[0-9a-fA-F]{64}$/;
@@ -23,9 +25,9 @@ export function checkManifest(m) {
   if (!Array.isArray(m.deployments)) return [...e, "deployments must be an array"];
   m.deployments.forEach((d, i) => {
     // AGENTS.md: pin protocol commit, chain ID, registry. Mainnet needs an approved pilot.
-    if (!/^[0-9a-f]{40}$/.test(d.sourceCommit ?? "")) e.push(`deployments[${i}].sourceCommit must be a 40-hex commit`);
+    if (!is(/^[0-9a-f]{40}$/, d.sourceCommit ?? "")) e.push(`deployments[${i}].sourceCommit must be a 40-hex commit`);
     if (!Number.isInteger(d.chainId) || d.chainId === 137) e.push(`deployments[${i}].chainId must be an integer, not Mainnet`);
-    if (!ADDR.test(d.registry ?? "")) e.push(`deployments[${i}].registry must be an address`);
+    if (!is(ADDR, d.registry ?? "")) e.push(`deployments[${i}].registry must be an address`);
     // Field names follow deployments/README.md (chain ID, generation, core/satellite addresses, ABI hash, code hashes).
     // docs/ENVIRONMENTS.md: Amoy is 80002; Mainnet (137) stays disabled, so no mainnet environment is accepted.
     if (!["demo", "localnet", "amoy"].includes(d.environment)) e.push(`deployments[${i}].environment must be demo|localnet|amoy`);
@@ -37,15 +39,15 @@ export function checkManifest(m) {
     if (extra.length) e.push(`deployments[${i}]: unknown fields ${extra.join(",")}`);
     const sats = d.satellites;
     const addrs = [d.registry, ...(Array.isArray(sats) ? sats : [])].map((a) => String(a).toLowerCase());
-    if (!Array.isArray(sats) || !sats.length || !sats.every((a) => ADDR.test(a))) e.push(`deployments[${i}].satellites must be a non-empty address array`);
+    if (!Array.isArray(sats) || !sats.length || !sats.every((a) => is(ADDR, a))) e.push(`deployments[${i}].satellites must be a non-empty address array`);
     else if (new Set(addrs).size !== addrs.length) e.push(`deployments[${i}]: registry and satellites must be distinct addresses`);
-    if (!HASH.test(d.abiHash ?? "")) e.push(`deployments[${i}].abiHash must be a 32-byte hex hash`);
+    if (!is(HASH, d.abiHash ?? "")) e.push(`deployments[${i}].abiHash must be a 32-byte hex hash`);
     // codeHashes maps each contract address (registry + every satellite) to exactly one runtime code hash.
     const ch = d.codeHashes;
     if (!ch || typeof ch !== "object" || Array.isArray(ch)) e.push(`deployments[${i}].codeHashes must be an address-to-hash object`);
     else {
       const keys = Object.keys(ch).map((k) => k.toLowerCase());
-      if (keys.length !== addrs.length || !addrs.every((a) => keys.includes(a)) || !Object.values(ch).every((h) => HASH.test(h)))
+      if (keys.length !== addrs.length || !addrs.every((a) => keys.includes(a)) || !Object.values(ch).every((h) => is(HASH, h)))
         e.push(`deployments[${i}].codeHashes needs exactly one 32-byte hash for the registry and each satellite`);
     }
   });
@@ -57,12 +59,12 @@ export function checkProfiles(f) {
   const e = [];
   if (f.fixture !== "synthetic-demo-only") e.push("fixture must be synthetic-demo-only");
   if (f.status !== "proposal") e.push("status must stay proposal until a maintainer decision");
-  if (!/^[0-9a-f]{40}$/.test(f.source?.commit ?? "")) e.push("source.commit must be a 40-hex commit");
+  if (!is(/^[0-9a-f]{40}$/, f.source?.commit ?? "")) e.push("source.commit must be a 40-hex commit");
   const keys = Object.keys(f.prefixes ?? {});
   if (keys.join("") !== "CBPMHSD") e.push("prefixes must be exactly C,B,P,M,H,S,D");
   const caps = f.capabilities ?? {};
   for (const [name, who] of Object.entries(caps)) {
-    if (!/^[A-Z]+$/.test(who) || new Set(who).size !== who.length || [...who].some((c) => !keys.includes(c)))
+    if (!is(/^[A-Z]+$/, who) || new Set(who).size !== who.length || [...who].some((c) => !keys.includes(c)))
       e.push(`${name}: invalid prefix set "${who}"`);
   }
   const only = (name, who) => caps[name] === who || e.push(`${name} must be ${who} (proposal text)`);
@@ -99,11 +101,19 @@ function selfTest(sample, manifest, profiles) {
   expectFail("missing satellite hash", dep({ codeHashes: { [a]: h } }));
   expectFail("missing registry hash", dep({ codeHashes: { [b]: h } }));
   expectFail("extra code hash", dep({ codeHashes: { [a]: h, [b]: h, ["0x" + "4".repeat(40)]: h } }));
+  expectFail("array-wrapped code hash", dep({ codeHashes: { [a]: [h], [b]: h } }));
+  expectFail("nested satellite", dep({ satellites: [[b]] }));
+  expectFail("array registry", dep({ registry: [a] }));
+  expectFail("array abiHash", dep({ abiHash: [h] }));
+  expectFail("array sourceCommit", dep({ sourceCommit: ["a".repeat(40)] }));
   expectFail("hash array", dep({ codeHashes: [h, h] }));
   expectFail("bad hash", dep({ codeHashes: { [a]: h, [b]: "0x12" } }));
   expectFail("satellite equals registry", dep({ satellites: [a], codeHashes: { [a]: h } }));
   expectFail("secret-like extra field", dep({ privateKey: "x" }));
   expectFail("localnet on wrong chain", dep({ chainId: 1 }));
+  const w = clone(profiles);
+  w.capabilities["register-unique-passports"] = ["CBPM"];
+  expectFail("array prefix set", checkProfiles(w));
   const p = clone(profiles);
   p.status = "normative";
   expectFail("status normative", checkProfiles(p));
